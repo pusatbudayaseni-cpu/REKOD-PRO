@@ -75,6 +75,22 @@ input[type=month],input[type=datetime-local]{width:100%;margin-top:4px;padding:1
 .row.grey{background:var(--line)}
 .row.grey img,.row.grey .t{filter:grayscale(1);opacity:.65}
 details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
+.rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.rt{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.rt b{display:block;font-size:1.25rem}
+.rt span{color:var(--mute);font-size:.8rem}
+.mcol{display:flex;align-items:stretch;gap:4px;height:170px;margin-top:6px}
+.mc{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:0}
+.mc .mv{font-size:.72rem;font-weight:700;height:16px}
+.mc .mbw{flex:1;width:100%;display:flex;align-items:flex-end}
+.mc .mb{width:100%;background:var(--line);border-radius:4px 4px 0 0;min-height:0}
+.mc .mb.sel{background:var(--brand)}
+.mc .ml{font-size:.68rem;color:var(--mute);margin-top:3px}
+.br{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.85rem}
+.br .lb{flex:0 0 36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .tr{flex:1;background:var(--line);border-radius:6px;height:16px;overflow:hidden}
+.br .fl{height:100%;background:var(--brand);border-radius:6px}
+.br .v{flex:0 0 30px;text-align:right;font-weight:700}
 .pwrap{position:relative}.pwrap input{padding-right:48px}
 .eye{position:absolute;right:4px;top:8px;border:0;background:none;font-size:1.2rem;cursor:pointer;padding:6px 10px}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;padding:0}
@@ -251,6 +267,21 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div class="msg" id="nklmsg"></div>
       <div id="kllist" style="margin-top:6px"></div>
     </details>
+    <div class="card">
+      <h2>📊 Penggunaan Kunci</h2>
+      <label class="f" for="rbln">Bulan</label>
+      <input id="rbln" type="month">
+      <div class="mute" style="font-size:.82rem;margin-top:4px">Kosongkan bulan untuk lihat semua. Senarai pinjaman dan Excel di bawah mengikut bulan ini. Data ialah rekod pinjaman akaun ini.</div>
+      <div class="rgrid" id="rstats" style="margin-top:10px"></div>
+      <h3 style="font-size:.95rem;margin:16px 0 0">Pinjaman mengikut bulan (<span id="ryr"></span>) <span class="mute" style="font-weight:400;font-size:.78rem">tekan bar untuk pilih bulan</span></h3>
+      <div id="rchart"></div>
+      <h3 style="font-size:.95rem;margin:16px 0 0">Kunci paling kerap dipinjam</h3>
+      <div id="rkey"></div>
+      <h3 style="font-size:.95rem;margin:16px 0 0">Kelab paling aktif</h3>
+      <div id="rkl"></div>
+      <button class="go" id="rxls" type="button">📥 Ringkasan Bulanan (Excel)</button>
+      <div class="msg" id="rxm"></div>
+    </div>
     <div class="top"><h2>Pinjaman saya (<span id="kcnt">0</span>)</h2></div>
     <button class="go" id="kxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Kunci)</button>
     <div class="msg" id="kxm"></div>
@@ -275,7 +306,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
     <div id="pmlist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 21 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 22 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -942,11 +973,12 @@ var firebaseConfig = {
     if(r.dipulang)return '✅ Dipulang '+fmt(r.tarikhPulang||ymd(r.dipulang))+' '+hm(r.dipulang);
     return '🔑 Belum dipulang (sejak '+fmt(r.dari)+')';
   }
-  function renderLoans(){
-    var box=$('klist');$('kcnt').textContent=loans.length;
-    if(!loans.length){box.innerHTML='<div class="empty">Belum ada rekod pinjaman.</div>';return;}
+  function renderLoans(){renderLoansCore();if(BLN)renderReport();}
+  function renderLoansCore(){
+    var box=$('klist'),LV=loansView();$('kcnt').textContent=LV.length;
+    if(!LV.length){box.innerHTML='<div class="empty">'+(loans.length?'Tiada pinjaman pada bulan ini.':'Belum ada rekod pinjaman.')+'</div>';return;}
     box.innerHTML='';
-    loans.forEach(function(r){
+    LV.forEach(function(r){
       var d=document.createElement('div');d.className='row';
       d.innerHTML=(r.thumb?'<img src="'+r.thumb+'" alt="">':'')+'<div class="t"><b>'+esc(r.kunci)+'</b><div class="n">Peminjam: '+esc(r.peminjam)+'</div>'+(r.kelab?'<div class="n">Kelab: '+esc(r.kelab)+'</div>':'')+
         (r.telefon?'<div class="n">📞 <a href="tel:'+esc(r.telefon)+'" style="color:inherit">'+esc(r.telefon)+'</a></div>':'')+
@@ -1050,7 +1082,8 @@ var firebaseConfig = {
 
   $('kxls').onclick=async function(){
     var btn=$('kxls');say('kxm','');
-    if(!loans.length){say('kxm','Belum ada rekod untuk dieksport.',true);return;}
+    var LV=loansView();
+    if(!LV.length){say('kxm','Tiada rekod untuk dieksport pada bulan ini.',true);return;}
     if(typeof ExcelJS==='undefined'){say('kxm','Pustaka Excel gagal dimuatkan. Muat semula halaman.',true);return;}
     btn.disabled=true;btn.textContent='Menyediakan Excel…';
     try{
@@ -1060,7 +1093,7 @@ var firebaseConfig = {
       h.font={bold:true,color:{argb:'FFFFFFFF'}};
       h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2F8F4E'}};
       h.alignment={vertical:'middle',horizontal:'center'};h.height=24;
-      loans.slice().sort(function(a,b){return (a.dari>b.dari)-(a.dari<b.dari)||((a.ts||0)-(b.ts||0));}).forEach(function(r,i){
+      LV.slice().sort(function(a,b){return (a.dari>b.dari)-(a.dari<b.dari)||((a.ts||0)-(b.ts||0));}).forEach(function(r,i){
         var row=ws.addRow([i+1,'',r.kunci,r.peminjam,r.kelab||'',r.telefon||'',r.petugas||'',fmt(r.dari),r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang)):'',r.dipulang?hm(r.dipulang):'',r.tujuan||'',r.dipulang?'Dipulang':'Belum dipulang']);
         row.height=75;row.alignment={vertical:'middle',wrapText:true};
         [1,8,9,10,12].forEach(function(c){row.getCell(c).alignment={vertical:'middle',horizontal:'center'};});
@@ -1070,9 +1103,9 @@ var firebaseConfig = {
       var buf=await wb.xlsx.writeBuffer(),d=new Date();
       var a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-      a.download='pinjaman-kunci-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.xlsx';
+      a.download='pinjaman-kunci-'+($('rbln').value||('semua-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())))+'.xlsx';
       document.body.appendChild(a);a.click();a.remove();
-      say('kxm','✅ Excel dimuat turun ('+loans.length+' rekod).');
+      say('kxm','✅ Excel dimuat turun ('+LV.length+' rekod).');
     }catch(e){say('kxm','Export gagal. Cuba lagi.',true);}
     finally{btn.disabled=false;btn.textContent='📥 Muat Turun Excel (Kunci)';}
   };
@@ -1166,6 +1199,90 @@ var firebaseConfig = {
     },function(){say('bfmsg','Gagal memuatkan permohonan. Semak peraturan Firestore untuk "permohonan".',true);});
   });
   renderPm();
+
+  /* ---------- LAPORAN PENGGUNAAN KUNCI ---------- */
+  var BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+  var BLNP=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+  function loansView(){var m=$('rbln').value;return m?loans.filter(function(l){return (l.dari||'').slice(0,7)===m;}):loans;}
+  function fmtDur(ms){if(!(ms>0))return '-';var h=ms/3600000;return h<48?(Math.round(h*10)/10)+' jam':(Math.round(h/24*10)/10)+' hari';}
+  function loanDur(r){if(!r.dipulang)return null;var st=r.ts||new Date((r.dari||'')+'T00:00:00').getTime();return r.dipulang-st;}
+  function monthStats(list){
+    var uk={},perKey={},perKl={},ret=0,out=0,dur=0,dn=0;
+    list.forEach(function(r){
+      uk[r.kid||r.kunci]=1;perKey[r.kunci]=(perKey[r.kunci]||0)+1;
+      var kl=r.kelab||'(tiada)';perKl[kl]=(perKl[kl]||0)+1;
+      if(r.dipulang){ret++;var d=loanDur(r);if(d>0){dur+=d;dn++;}}else out++;
+    });
+    return {n:list.length,uniq:Object.keys(uk).length,ret:ret,out:out,avg:dn?dur/dn:0,perKey:perKey,perKl:perKl};
+  }
+  function barRows(obj,max){
+    var arr=Object.keys(obj).map(function(k){return {k:k,n:obj[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,max);
+    if(!arr.length)return '<div class="mute" style="font-size:.88rem">Tiada data.</div>';
+    var mx=arr[0].n;
+    return arr.map(function(a){return '<div class="br"><div class="lb" title="'+esc(a.k)+'">'+esc(a.k)+'</div><div class="tr"><div class="fl" style="width:'+Math.max(4,Math.round(a.n/mx*100))+'%"></div></div><div class="v">'+a.n+'</div></div>';}).join('');
+  }
+  function renderReport(){
+    var m=$('rbln').value,y=m?m.slice(0,4):String(new Date().getFullYear());
+    var list=loansView(),st=monthStats(list);
+    $('rstats').innerHTML=
+      '<div class="rt"><b>'+st.n+'</b><span>Jumlah pinjaman</span></div>'+
+      '<div class="rt"><b>'+st.uniq+'</b><span>Kunci berbeza</span></div>'+
+      '<div class="rt"><b>'+st.ret+'</b><span>Sudah dipulang</span></div>'+
+      '<div class="rt"><b>'+st.out+'</b><span>Belum dipulang</span></div>'+
+      '<div class="rt" style="grid-column:1/-1"><b>'+fmtDur(st.avg)+'</b><span>Purata tempoh pinjaman (yang sudah dipulang)</span></div>';
+    var counts=[0,0,0,0,0,0,0,0,0,0,0,0];
+    loans.forEach(function(l){if((l.dari||'').slice(0,4)===y){var i=parseInt((l.dari||'').slice(5,7),10)-1;if(i>=0&&i<12)counts[i]++;}});
+    var mx=Math.max.apply(null,counts.concat([1])),sel=m?parseInt(m.slice(5,7),10)-1:-1;
+    $('ryr').textContent=y;
+    $('rchart').innerHTML='<div class="mcol">'+counts.map(function(c,i){
+      return '<div class="mc" data-i="'+i+'"><div class="mv">'+(c||'')+'</div><div class="mbw"><div class="mb'+(i===sel?' sel':'')+'" style="height:'+(c?Math.max(4,Math.round(c/mx*100)):0)+'%"></div></div><div class="ml">'+BLN[i]+'</div></div>';
+    }).join('')+'</div>';
+    $('rkey').innerHTML=barRows(st.perKey,10);
+    $('rkl').innerHTML=barRows(st.perKl,5);
+  }
+  $('rbln').value=ymd(Date.now()).slice(0,7);
+  $('rbln').addEventListener('change',function(){renderLoans();});
+  $('rchart').addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('.mc'):null;if(!t)return;
+    var y=($('rbln').value||ymd(Date.now())).slice(0,4);
+    $('rbln').value=y+'-'+pad(parseInt(t.getAttribute('data-i'),10)+1);
+    renderLoans();
+  });
+
+  $('rxls').onclick=async function(){
+    var btn=$('rxls');say('rxm','');
+    if(!loans.length){say('rxm','Belum ada rekod untuk diringkaskan.',true);return;}
+    if(typeof ExcelJS==='undefined'){say('rxm','Pustaka Excel gagal dimuatkan. Muat semula halaman.',true);return;}
+    btn.disabled=true;btn.textContent='Menyediakan Excel…';
+    try{
+      var m=$('rbln').value,y=m?m.slice(0,4):String(new Date().getFullYear());
+      var wb=new ExcelJS.Workbook();
+      function head(ws){var h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2F8F4E'}};h.alignment={vertical:'middle',horizontal:'center'};h.height=24;ws.views=[{state:'frozen',ySplit:1}];}
+      var w1=wb.addWorksheet('Ringkasan Bulanan '+y);
+      w1.columns=[{header:'Bulan',width:16},{header:'Jumlah Pinjaman',width:16},{header:'Kunci Berbeza',width:15},{header:'Dipulang',width:12},{header:'Belum Dipulang',width:16},{header:'Purata Tempoh',width:16}];
+      head(w1);
+      for(var i=0;i<12;i++){
+        var key=y+'-'+pad(i+1),ls=loans.filter(function(l){return (l.dari||'').slice(0,7)===key;}),s2=monthStats(ls);
+        var row=w1.addRow([BLNP[i]+' '+y,s2.n,s2.uniq,s2.ret,s2.out,s2.n?fmtDur(s2.avg):'']);
+        [2,3,4,5,6].forEach(function(c){row.getCell(c).alignment={horizontal:'center'};});
+      }
+      var LV=loansView(),w2=wb.addWorksheet(m?('Mengikut Kunci '+m):'Mengikut Kunci (semua)');
+      w2.columns=[{header:'Kunci',width:32},{header:'Bilangan Pinjaman',width:18},{header:'Dipulang',width:12},{header:'Belum Dipulang',width:16}];
+      head(w2);
+      var per={};LV.forEach(function(r){var o=per[r.kunci]||(per[r.kunci]={n:0,r:0});o.n++;if(r.dipulang)o.r++;});
+      Object.keys(per).sort(function(a,b){return per[b].n-per[a].n;}).forEach(function(k){
+        var row=w2.addRow([k,per[k].n,per[k].r,per[k].n-per[k].r]);[2,3,4].forEach(function(c){row.getCell(c).alignment={horizontal:'center'};});
+      });
+      var buf=await wb.xlsx.writeBuffer();
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      a.download='ringkasan-kunci-'+y+'.xlsx';
+      document.body.appendChild(a);a.click();a.remove();
+      say('rxm','✅ Excel ringkasan dimuat turun.');
+    }catch(e){say('rxm','Export gagal. Cuba lagi.',true);}
+    finally{btn.disabled=false;btn.textContent='📥 Ringkasan Bulanan (Excel)';}
+  };
+  renderLoans();
 })();
 </script>
 </body>
