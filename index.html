@@ -74,6 +74,7 @@ input[type=month],input[type=datetime-local]{width:100%;margin-top:4px;padding:1
 .kcard .kret{position:absolute;left:6px;right:6px;bottom:6px;border:0;border-radius:8px;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:700;font-size:.8rem;padding:6px;cursor:pointer}
 .row.grey{background:var(--line)}
 .row.grey img,.row.grey .t{filter:grayscale(1);opacity:.65}
+details.card[open]>summary{margin-bottom:8px}
 details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
 .rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .rt{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -267,8 +268,8 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div class="msg" id="nklmsg"></div>
       <div id="kllist" style="margin-top:6px"></div>
     </details>
-    <div class="card">
-      <h2>📊 Penggunaan Kunci</h2>
+    <details class="card" id="rdet">
+      <summary>📊 Penggunaan Kunci <span class="mute" style="font-weight:400;font-size:.8rem">(tekan untuk buka / tutup)</span></summary>
       <label class="f" for="rbln">Bulan</label>
       <input id="rbln" type="month">
       <div class="mute" style="font-size:.82rem;margin-top:4px">Kosongkan bulan untuk lihat semua. Senarai pinjaman dan Excel di bawah mengikut bulan ini. Data ialah rekod pinjaman akaun ini.</div>
@@ -283,7 +284,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div id="rkl"></div>
       <button class="go" id="rxls" type="button">📥 Ringkasan Bulanan (Excel)</button>
       <div class="msg" id="rxm"></div>
-    </div>
+    </details>
     <div class="top"><h2>Pinjaman saya (<span id="kcnt">0</span>)</h2></div>
     <button class="go" id="kxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Kunci)</button>
     <div class="msg" id="kxm"></div>
@@ -308,7 +309,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
     <div id="pmlist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 23 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 25 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -980,7 +981,15 @@ var firebaseConfig = {
     var box=$('klist'),LV=loansView();$('kcnt').textContent=LV.length;
     if(!LV.length){box.innerHTML='<div class="empty">'+(loans.length?'Tiada pinjaman pada bulan ini.':'Belum ada rekod pinjaman.')+'</div>';return;}
     box.innerHTML='';
-    LV.forEach(function(r){
+    var outN=LV.filter(function(x){return !x.dipulang;}).length,retN=LV.length-outN,lastState=null;
+    LV.slice().sort(function(a,b){return (a.dipulang?1:0)-(b.dipulang?1:0)||(b.ts||0)-(a.ts||0);}).forEach(function(r){
+      var st=r.dipulang?'ret':'out';
+      if(st!==lastState){
+        lastState=st;
+        var hd=document.createElement('div');hd.className='mute';hd.style.cssText='font-weight:700;margin:14px 0 2px;font-size:.92rem';
+        hd.textContent=st==='out'?'🔑 Belum dipulang ('+outN+')':'✅ Sudah dipulang ('+retN+')';
+        box.appendChild(hd);
+      }
       var d=document.createElement('div');d.className='row';
       d.innerHTML=(r.thumb?'<img src="'+r.thumb+'" alt="">':'')+'<div class="t"><b>'+esc(r.kunci)+'</b><div class="n">Peminjam: '+esc(r.peminjam)+'</div>'+(r.kelab?'<div class="n">Kelab: '+esc(r.kelab)+'</div>':'')+
         (r.telefon?'<div class="n">📞 <a href="tel:'+esc(r.telefon)+'" style="color:inherit">'+esc(r.telefon)+'</a></div>':'')+
@@ -1325,6 +1334,9 @@ var firebaseConfig = {
     else save(cv.toDataURL('image/png'));
   };
   renderLoans();
+
+  try{$('rdet').open=localStorage.getItem('rdet:open')==='1';}catch(e){}
+  $('rdet').addEventListener('toggle',function(){try{localStorage.setItem('rdet:open',$('rdet').open?'1':'0');}catch(e){}});
 })();
 </script>
 </body>
