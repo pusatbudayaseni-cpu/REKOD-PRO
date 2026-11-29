@@ -275,8 +275,10 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div class="rgrid" id="rstats" style="margin-top:10px"></div>
       <h3 style="font-size:.95rem;margin:16px 0 0">Pinjaman mengikut bulan (<span id="ryr"></span>) <span class="mute" style="font-weight:400;font-size:.78rem">tekan bar untuk pilih bulan</span></h3>
       <div id="rchart"></div>
-      <h3 style="font-size:.95rem;margin:16px 0 0">Kunci paling kerap dipinjam</h3>
-      <div id="rkey"></div>
+      <h3 style="font-size:.95rem;margin:16px 0 0">Kunci paling banyak dipinjam</h3>
+      <div id="rtop" style="margin:6px 0;font-size:.92rem"></div>
+      <canvas id="rkcv" width="900" height="300" style="width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff"></canvas>
+      <button class="go" id="rkdl" type="button" style="margin-top:10px">⬇️ Muat turun graf (PNG)</button>
       <h3 style="font-size:.95rem;margin:16px 0 0">Kelab paling aktif</h3>
       <div id="rkl"></div>
       <button class="go" id="rxls" type="button">📥 Ringkasan Bulanan (Excel)</button>
@@ -306,7 +308,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
     <div id="pmlist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 22 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 23 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -1237,7 +1239,7 @@ var firebaseConfig = {
     $('rchart').innerHTML='<div class="mcol">'+counts.map(function(c,i){
       return '<div class="mc" data-i="'+i+'"><div class="mv">'+(c||'')+'</div><div class="mbw"><div class="mb'+(i===sel?' sel':'')+'" style="height:'+(c?Math.max(4,Math.round(c/mx*100)):0)+'%"></div></div><div class="ml">'+BLN[i]+'</div></div>';
     }).join('')+'</div>';
-    $('rkey').innerHTML=barRows(st.perKey,10);
+    drawKeyChart(st);
     $('rkl').innerHTML=barRows(st.perKl,5);
   }
   $('rbln').value=ymd(Date.now()).slice(0,7);
@@ -1281,6 +1283,46 @@ var firebaseConfig = {
       say('rxm','✅ Excel ringkasan dimuat turun.');
     }catch(e){say('rxm','Export gagal. Cuba lagi.',true);}
     finally{btn.disabled=false;btn.textContent='📥 Ringkasan Bulanan (Excel)';}
+  };
+  renderLoans();
+
+  /* ---------- GRAF KUNCI (canvas, boleh dimuat turun) ---------- */
+  function rrect(c,x,y,w,h,r){r=Math.min(r,h/2,w/2);c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();c.fill();}
+  function chartTitle(){var m=$('rbln').value;return m?('Penggunaan Kunci: '+BLNP[parseInt(m.slice(5,7),10)-1]+' '+m.slice(0,4)):'Penggunaan Kunci: Semua bulan';}
+  function drawKeyChart(st){
+    var cv=$('rkcv'),FONT='system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+    var arr=Object.keys(st.perKey).map(function(k){return {k:k,n:st.perKey[k]};}).sort(function(a,b){return b.n-a.n||a.k.localeCompare(b.k);});
+    var shown=arr.slice(0,15),extra=arr.length-shown.length;
+    $('rtop').innerHTML=arr.length?('🏆 Paling banyak dipinjam: <strong>'+esc(arr[0].k)+'</strong> ('+arr[0].n+' kali)'):'<span class="mute">Tiada pinjaman untuk tempoh ini.</span>';
+    var W=900,rowH=46,top=108,H=top+Math.max(1,shown.length)*rowH+(extra>0?30:0)+56;
+    cv.width=W;cv.height=H;
+    var c=cv.getContext('2d');
+    c.fillStyle='#ffffff';c.fillRect(0,0,W,H);
+    c.textBaseline='alphabetic';c.textAlign='left';
+    c.fillStyle='#1c2b21';c.font='bold 30px '+FONT;c.fillText(chartTitle(),32,50);
+    c.fillStyle='#5d6e63';c.font='18px '+FONT;c.fillText('Bilangan pinjaman bagi setiap kunci ('+st.n+' pinjaman)',32,80);
+    if(!shown.length){c.fillStyle='#5d6e63';c.font='20px '+FONT;c.fillText('Tiada data pinjaman untuk tempoh ini.',32,top+30);}
+    var labelW=260,barX=32+labelW,maxW=W-barX-80,mx=shown.length?shown[0].n:1;
+    shown.forEach(function(a,i){
+      var y=top+i*rowH,lab=a.k;
+      c.font='19px '+FONT;c.fillStyle='#1c2b21';
+      while(c.measureText(lab).width>labelW-14&&lab.length>3)lab=lab.slice(0,-1);
+      if(lab!==a.k)lab=lab.slice(0,-1)+'…';
+      c.fillText(lab,32,y+27);
+      c.fillStyle='#e8efe6';rrect(c,barX,y+6,maxW,28,7);
+      var bw=Math.max(10,Math.round(a.n/mx*maxW));
+      c.fillStyle=i===0?'#1f7a3d':'#2f8f4e';rrect(c,barX,y+6,bw,28,7);
+      c.fillStyle='#1c2b21';c.font='bold 20px '+FONT;c.fillText(String(a.n),barX+maxW+14,y+28);
+    });
+    if(extra>0){c.fillStyle='#5d6e63';c.font='16px '+FONT;c.fillText('+ '+extra+' kunci lain dengan pinjaman lebih sedikit',32,top+shown.length*rowH+22);}
+    c.fillStyle='#8aa092';c.font='15px '+FONT;
+    var d=new Date();c.fillText('RekodPro · dijana '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear(),32,H-18);
+  }
+  $('rkdl').onclick=function(){
+    var cv=$('rkcv'),m=$('rbln').value;
+    var save=function(url){var a=document.createElement('a');a.href=url;a.download='graf-kunci-'+(m||'semua')+'.png';document.body.appendChild(a);a.click();a.remove();};
+    if(cv.toBlob){cv.toBlob(function(b){if(!b){save(cv.toDataURL('image/png'));return;}var u=URL.createObjectURL(b);save(u);setTimeout(function(){URL.revokeObjectURL(u);},4000);},'image/png');}
+    else save(cv.toDataURL('image/png'));
   };
   renderLoans();
 })();
