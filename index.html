@@ -40,8 +40,8 @@ textarea{min-height:70px;resize:vertical}
 .x{border:0;background:none;color:var(--mute);font-size:1.1rem;cursor:pointer;align-self:flex-start;padding:4px 6px}
 .empty{text-align:center;color:var(--mute);padding:24px 0}
 .hidden{display:none}
-.tabs{display:flex;gap:8px;margin:6px 0 4px}
-.tab{flex:1;padding:11px;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.tabs{display:flex;gap:5px;margin:6px 0 4px}
+.tab{flex:1;padding:11px 3px;font-size:.86rem;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
 .tab.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 input[type=month],input[type=datetime-local]{width:100%;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 .qgrid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -129,7 +129,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
 <!-- APP -->
 <section id="appView" class="hidden">
   <div class="bar"><h1>📋 RekodPro</h1><button class="link" id="logout" type="button">Log keluar</button></div>
-  <div class="tabs"><button class="tab on" id="tabA" type="button">🗑️ Lupus</button><button class="tab" id="tabB" type="button">🕒 In/Out</button><button class="tab" id="tabC" type="button">🔑 Kunci</button><button class="tab" id="tabD" type="button">📥 Borang</button></div>
+  <div class="tabs"><button class="tab on" id="tabA" type="button">🗑️ Lupus</button><button class="tab" id="tabB" type="button">🕒 In/Out</button><button class="tab" id="tabC" type="button">🔑 Kunci</button><button class="tab" id="tabE" type="button">🎛️ Alat</button><button class="tab" id="tabD" type="button">📥 Borang</button></div>
   <div id="paneA">
   <p class="sub">Upload gambar barang, isi butiran, simpan. Rekod dikongsi di semua peranti.</p>
 
@@ -309,7 +309,45 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
     <div id="pmlist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 25 · data peribadi setiap akaun</p>
+  <div id="paneE" class="hidden">
+    <p class="sub">Rekod pinjaman barangan teknikal (kamera, mikrofon, kabel, speaker dan lain-lain). Tarikh pulang dikosongkan sehingga barang dipulangkan.</p>
+    <div class="card">
+      <h2 id="alTitle">Tambah pinjaman alat</h2>
+      <label class="f">Gambar barang</label>
+      <div class="pick" style="margin-top:6px">
+        <label for="alcam"><span>📷</span>Snap Barang</label>
+        <label for="algal"><span>🖼️</span>Upload Gambar</label>
+      </div>
+      <input id="alcam" type="file" accept="image/*" capture="environment">
+      <input id="algal" type="file" accept="image/*">
+      <img class="pv" id="alpv" alt="Gambar barang">
+      <button class="link" id="alclr" type="button" style="display:none;margin-top:6px">✕ Buang gambar</button>
+      <label class="f" for="alnm">Nama barang</label>
+      <input id="alnm" type="text" list="dal" placeholder="cth: Kamera Canon EOS" autocomplete="off">
+      <datalist id="dal"></datalist>
+      <div class="msg" id="alhint"></div>
+      <label class="f" for="alsp">Spesifikasi</label>
+      <textarea id="alsp" placeholder="cth: Model, no. siri, kelengkapan (bateri, kad memori, beg) dan keadaan barang"></textarea>
+      <label class="f" for="alpm">Nama peminjam</label>
+      <input id="alpm" type="text" placeholder="Nama orang yang meminjam" autocomplete="off">
+      <label class="f" for="ald1">Tarikh ambil</label>
+      <input id="ald1" type="date">
+      <div class="mute" style="font-size:.85rem;margin-top:6px">Tarikh pulang: dikosongkan, akan diisi bila awak tekan <strong>↩️ Pulang</strong>.</div>
+      <label class="f" for="alnt">Catatan (pilihan)</label>
+      <input id="alnt" type="text" placeholder="cth: Untuk rakaman program" autocomplete="off">
+      <button class="go" id="alsave" type="button">🎛️ Simpan Pinjaman</button>
+      <button class="go hidden" id="alcancel" type="button" style="background:none;color:var(--mute);border:1px solid var(--line);margin-top:8px">Batal edit</button>
+      <div class="msg" id="almsg"></div>
+    </div>
+    <div class="top">
+      <h2>Pinjaman alat saya (<span id="alcnt">0</span>)</h2>
+      <input class="search" id="alq" type="text" placeholder="Cari…" aria-label="Cari pinjaman alat">
+    </div>
+    <button class="go" id="alxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Alat)</button>
+    <div class="msg" id="alxm"></div>
+    <div id="allist"></div>
+  </div>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 26 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -668,14 +706,15 @@ var firebaseConfig = {
   function dtl(ts){var d=new Date(ts);return ymd(ts)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());}
 
   function tab(w){
-    $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneD').classList.toggle('hidden',w!=='D');
-    $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabD').classList.toggle('on',w==='D');
+    $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneD').classList.toggle('hidden',w!=='D');$('paneE').classList.toggle('hidden',w!=='E');
+    $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabD').classList.toggle('on',w==='D');$('tabE').classList.toggle('on',w==='E');
     if(w==='D')drawQr();
   }
   $('tabA').onclick=function(){tab('A');};
   $('tabB').onclick=function(){tab('B');};
   $('tabC').onclick=function(){tab('C');};
   $('tabD').onclick=function(){tab('D');};
+  $('tabE').onclick=function(){tab('E');};
 
   var DAYS=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
   function tick(){
@@ -1337,6 +1376,137 @@ var firebaseConfig = {
 
   try{$('rdet').open=localStorage.getItem('rdet:open')==='1';}catch(e){}
   $('rdet').addEventListener('toggle',function(){try{localStorage.setItem('rdet:open',$('rdet').open?'1':'0');}catch(e){}});
+
+  /* ---------- PINJAMAN BARANGAN TEKNIKAL ---------- */
+  var alat=[],alUnsub=null,alcur=null,alEdit=null;
+  $('ald1').value=ymd(Date.now());
+  async function alpick(file){
+    if(!file)return;
+    try{alcur=await prep(file);var pv=$('alpv');pv.src=alcur;pv.style.display='block';$('alclr').style.display='inline';}
+    catch(e){alcur=null;say('almsg','Gambar tidak dapat dibaca. Cuba gambar lain.',true);}
+  }
+  ['alcam','algal'].forEach(function(id){var el=$(id);el.addEventListener('change',function(){var f=el.files&&el.files[0];el.value='';alpick(f);});});
+  function alclear(){alcur=null;var pv=$('alpv');pv.style.display='none';pv.removeAttribute('src');$('alclr').style.display='none';}
+  $('alclr').onclick=alclear;
+  function alReset(){
+    alclear();$('alnm').value='';$('alsp').value='';$('alnt').value='';$('ald1').value=ymd(Date.now());
+    alEdit=null;$('alsave').textContent='🎛️ Simpan Pinjaman';$('alcancel').classList.add('hidden');$('alTitle').textContent='Tambah pinjaman alat';$('alhint').textContent='';
+  }
+  function alHint(){
+    var n=$('alnm').value.trim().toLowerCase(),h=$('alhint');
+    h.className='msg';h.textContent='';
+    if(!n)return;
+    var o=alat.filter(function(r){return !r.dipulang&&(r.barang||'').trim().toLowerCase()===n&&r.id!==alEdit;})[0];
+    if(o){h.textContent='⚠️ "'+o.barang+'" masih belum dipulang (peminjam: '+o.peminjam+', sejak '+fmt(o.dari)+').';h.className='msg err';}
+  }
+  $('alnm').addEventListener('input',alHint);
+  $('alcancel').onclick=function(){alReset();say('almsg','Edit dibatalkan.');};
+  function startEditAlat(r){
+    alEdit=r.id;alcur=r.thumb||null;
+    $('alnm').value=r.barang||'';$('alsp').value=r.spec||'';$('alpm').value=r.peminjam||'';$('ald1').value=r.dari||ymd(Date.now());$('alnt').value=r.catatan||'';
+    var pv=$('alpv');
+    if(r.thumb){pv.src=r.thumb;pv.style.display='block';$('alclr').style.display='inline';}else{pv.style.display='none';pv.removeAttribute('src');$('alclr').style.display='none';}
+    $('alsave').textContent='💾 Kemas kini Pinjaman';$('alcancel').classList.remove('hidden');$('alTitle').textContent='Edit pinjaman alat';
+    say('almsg','✏️ Sedang edit "'+(r.barang||'')+'". Betulkan maklumat, kemudian tekan Kemas kini.');
+    alHint();window.scrollTo({top:0,behavior:'smooth'});$('alnm').focus();
+  }
+  $('alsave').onclick=function(){
+    var u=auth.currentUser;if(!u)return;
+    var nm=$('alnm').value.trim(),pm=$('alpm').value.trim(),a=$('ald1').value,b=$('alsave');
+    if(!nm){say('almsg','Sila isi nama barang.',true);$('alnm').focus();return;}
+    if(!pm){say('almsg','Sila isi nama peminjam.',true);$('alpm').focus();return;}
+    if(!a){say('almsg','Sila pilih tarikh ambil.',true);return;}
+    try{localStorage.setItem('alat:peminjam',pm);}catch(e){}
+    var data={barang:nm,spec:$('alsp').value.trim(),peminjam:pm,thumb:alcur||'',dari:a,catatan:$('alnt').value.trim()};
+    b.disabled=true;
+    var wasEdit=!!alEdit,p;
+    if(wasEdit){data.edited=Date.now();p=db.collection('alat').doc(alEdit).update(data);}
+    else{data.uid=u.uid;data.by=u.email||'';data.ts=Date.now();data.dipulang=null;data.tarikhPulang='';p=db.collection('alat').add(data);}
+    p.then(function(){alReset();say('almsg',wasEdit?'✅ Pinjaman dikemas kini.':'✅ Pinjaman direkod. Tarikh pulang akan diisi bila barang dipulangkan.');})
+     .catch(function(e){say('almsg',(e&&e.code==='permission-denied')?'Gagal. Peraturan Firestore untuk "alat" belum dikemas kini.':'Gagal simpan. '+why(e),true);})
+     .then(function(){b.disabled=false;});
+  };
+
+  function alStatus(r){return r.dipulang?('✅ Dipulang '+fmt(r.tarikhPulang||ymd(r.dipulang))+' '+hm(r.dipulang)):('🎛️ Belum dipulang (sejak '+fmt(r.dari)+')');}
+  function alView(){
+    var q=($('alq').value||'').trim().toLowerCase();
+    return alat.filter(function(r){return !q||((r.barang||'')+' '+(r.spec||'')+' '+(r.peminjam||'')+' '+(r.catatan||'')).toLowerCase().indexOf(q)>-1;});
+  }
+  function renderAlat(){
+    var box=$('allist'),LV=alView();$('alcnt').textContent=LV.length;
+    var dl=$('dal'),seen={};dl.innerHTML='';
+    alat.forEach(function(r){var v=(r.barang||'').trim(),k=v.toLowerCase();if(v&&!seen[k]){seen[k]=1;var o=document.createElement('option');o.value=v;dl.appendChild(o);}});
+    if(!LV.length){box.innerHTML='<div class="empty">'+(alat.length?'Tiada padanan.':'Belum ada rekod pinjaman alat.')+'</div>';return;}
+    box.innerHTML='';
+    var outN=LV.filter(function(x){return !x.dipulang;}).length,retN=LV.length-outN,last=null;
+    LV.slice().sort(function(a,b){return (a.dipulang?1:0)-(b.dipulang?1:0)||(b.ts||0)-(a.ts||0);}).forEach(function(r){
+      var st=r.dipulang?'ret':'out';
+      if(st!==last){
+        last=st;
+        var hd=document.createElement('div');hd.className='mute';hd.style.cssText='font-weight:700;margin:14px 0 2px;font-size:.92rem';
+        hd.textContent=st==='out'?'🎛️ Belum dipulang ('+outN+')':'✅ Sudah dipulang ('+retN+')';
+        box.appendChild(hd);
+      }
+      var d=document.createElement('div');d.className='row';
+      d.innerHTML=(r.thumb?'<img src="'+r.thumb+'" alt="">':'')+'<div class="t"><b>'+esc(r.barang)+'</b>'+
+        (r.spec?'<div class="n">Spesifikasi: '+esc(r.spec)+'</div>':'')+
+        '<div class="n">Peminjam: '+esc(r.peminjam)+'</div>'+
+        '<div class="n">Ambil: '+fmt(r.dari)+' · Pulang: '+(r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang))+' '+hm(r.dipulang):'—')+'</div>'+
+        '<div class="n"'+(r.dipulang?'':' style="color:var(--bad)"')+'>'+alStatus(r)+'</div>'+
+        (r.catatan?'<div class="n">'+esc(r.catatan)+'</div>':'')+'</div>'+
+        (r.dipulang?'':'<button class="x ret" type="button" style="font-size:.85rem" title="Tandakan sudah dipulang">↩️ Pulang</button>')+
+        '<button class="x ed" type="button" aria-label="Edit">✏️</button><button class="x del" type="button" aria-label="Padam">✕</button>';
+      var rb=d.querySelector('.ret');
+      if(rb)rb.onclick=function(){rb.disabled=true;var now=Date.now();db.collection('alat').doc(r.id).update({dipulang:now,tarikhPulang:ymd(now)}).then(function(){say('almsg','✅ "'+r.barang+'" dipulangkan.');}).catch(function(e){rb.disabled=false;say('almsg','Gagal. '+why(e),true);});};
+      d.querySelector('.ed').onclick=function(){startEditAlat(r);};
+      var x=d.querySelector('.del'),armed=false;
+      x.onclick=function(){
+        if(!armed){armed=true;x.textContent='Padam?';setTimeout(function(){armed=false;x.textContent='✕';},3000);return;}
+        db.collection('alat').doc(r.id).delete().catch(function(e){say('almsg','Gagal padam. '+why(e),true);});
+      };
+      box.appendChild(d);
+    });
+  }
+  $('alq').addEventListener('input',renderAlat);
+  auth.onAuthStateChanged(function(u){
+    if(alUnsub){alUnsub();alUnsub=null;}
+    if(!u){alat=[];renderAlat();return;}
+    try{if(!$('alpm').value)$('alpm').value=localStorage.getItem('alat:peminjam')||'';}catch(e){}
+    alUnsub=db.collection('alat').where('uid','==',u.uid).onSnapshot(function(sn){
+      alat=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+      renderAlat();alHint();
+    },function(){say('almsg','Gagal memuatkan rekod. Semak peraturan Firestore untuk "alat".',true);});
+  });
+  renderAlat();
+
+  $('alxls').onclick=async function(){
+    var btn=$('alxls'),LV=alView();say('alxm','');
+    if(!LV.length){say('alxm','Tiada rekod untuk dieksport.',true);return;}
+    if(typeof ExcelJS==='undefined'){say('alxm','Pustaka Excel gagal dimuatkan. Muat semula halaman.',true);return;}
+    btn.disabled=true;btn.textContent='Menyediakan Excel…';
+    try{
+      var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Pinjaman Alat');
+      ws.columns=[{header:'Bil',width:6},{header:'Gambar',width:16},{header:'Barang',width:28},{header:'Spesifikasi',width:36},{header:'Peminjam',width:22},{header:'Tarikh Ambil',width:14},{header:'Tarikh Pulang',width:14},{header:'Masa Pulang',width:12},{header:'Status',width:16},{header:'Catatan',width:28}];
+      var h=ws.getRow(1);
+      h.font={bold:true,color:{argb:'FFFFFFFF'}};
+      h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2F8F4E'}};
+      h.alignment={vertical:'middle',horizontal:'center'};h.height=24;
+      LV.slice().sort(function(a,b){return (a.dari>b.dari)-(a.dari<b.dari)||((a.ts||0)-(b.ts||0));}).forEach(function(r,i){
+        var row=ws.addRow([i+1,'',r.barang,r.spec||'',r.peminjam,fmt(r.dari),r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang)):'',r.dipulang?hm(r.dipulang):'',r.dipulang?'Dipulang':'Belum dipulang',r.catatan||'']);
+        row.height=75;row.alignment={vertical:'middle',wrapText:true};
+        [1,6,7,8,9].forEach(function(c){row.getCell(c).alignment={vertical:'middle',horizontal:'center'};});
+        if(r.thumb){var gid=wb.addImage({base64:r.thumb,extension:'jpeg'});ws.addImage(gid,{tl:{col:1.08,row:i+1.08},ext:{width:96,height:96}});}
+      });
+      ws.views=[{state:'frozen',ySplit:1}];
+      var buf=await wb.xlsx.writeBuffer(),d=new Date();
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      a.download='pinjaman-alat-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.xlsx';
+      document.body.appendChild(a);a.click();a.remove();
+      say('alxm','✅ Excel dimuat turun ('+LV.length+' rekod).');
+    }catch(e){say('alxm','Export gagal. Cuba lagi.',true);}
+    finally{btn.disabled=false;btn.textContent='📥 Muat Turun Excel (Alat)';}
+  };
 })();
 </script>
 </body>
