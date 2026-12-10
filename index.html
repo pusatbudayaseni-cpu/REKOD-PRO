@@ -328,8 +328,23 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div class="msg" id="alhint"></div>
       <label class="f" for="alsp">Spesifikasi</label>
       <textarea id="alsp" placeholder="cth: Model, no. siri, kelengkapan (bateri, kad memori, beg) dan keadaan barang"></textarea>
+      <label class="f">QR code / barcode barang <span class="mute" style="font-weight:400">(pilihan)</span></label>
+      <div class="pick" style="margin-top:6px">
+        <label for="alqcam"><span>📷</span>Snap QR</label>
+        <label for="alqgal"><span>🖼️</span>Upload</label>
+      </div>
+      <input id="alqcam" type="file" accept="image/*" capture="environment">
+      <input id="alqgal" type="file" accept="image/*">
+      <img class="pv" id="alqpv" alt="QR code barang" style="max-height:150px;object-fit:contain;background:#fff">
+      <button class="link" id="alqclr" type="button" style="display:none;margin-top:6px">✕ Buang gambar QR</button>
+      <label class="f" for="alkod">Kod QR / barcode</label>
+      <input id="alkod" type="text" placeholder="Terisi automatik bila QR dibaca, atau taip sendiri" autocomplete="off">
+      <div class="msg" id="alqmsg"></div>
       <label class="f" for="alpm">Nama peminjam</label>
       <input id="alpm" type="text" placeholder="Nama orang yang meminjam" autocomplete="off">
+      <label class="f" for="allk">Lokasi tujuan</label>
+      <input id="allk" type="text" list="dalok" placeholder="cth: Dewan Budi Siswa" autocomplete="off">
+      <datalist id="dalok"></datalist>
       <label class="f" for="ald1">Tarikh ambil</label>
       <input id="ald1" type="date">
       <div class="mute" style="font-size:.85rem;margin-top:6px">Tarikh pulang: dikosongkan, akan diisi bila awak tekan <strong>↩️ Pulang</strong>.</div>
@@ -347,7 +362,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="msg" id="alxm"></div>
     <div id="allist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 26 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 27 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -496,6 +511,13 @@ var firebaseConfig = {
         var sc=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');
         c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
         c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        if(!code){
+          try{
+            if(!window.jsQR)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js');
+            var idt=c.getContext('2d').getImageData(0,0,c.width,c.height),qq=window.jsQR&&jsQR(idt.data,idt.width,idt.height);
+            if(qq&&qq.data)code=qq.data;
+          }catch(e){}
+        }
         URL.revokeObjectURL(url);
         res({img:c.toDataURL('image/jpeg',0.72),code:code,w:c.width,h:c.height});
       };
@@ -1378,7 +1400,7 @@ var firebaseConfig = {
   $('rdet').addEventListener('toggle',function(){try{localStorage.setItem('rdet:open',$('rdet').open?'1':'0');}catch(e){}});
 
   /* ---------- PINJAMAN BARANGAN TEKNIKAL ---------- */
-  var alat=[],alUnsub=null,alcur=null,alEdit=null;
+  var alat=[],alUnsub=null,alcur=null,alqcur=null,alqdim=null,alEdit=null;
   $('ald1').value=ymd(Date.now());
   async function alpick(file){
     if(!file)return;
@@ -1388,7 +1410,32 @@ var firebaseConfig = {
   ['alcam','algal'].forEach(function(id){var el=$(id);el.addEventListener('change',function(){var f=el.files&&el.files[0];el.value='';alpick(f);});});
   function alclear(){alcur=null;var pv=$('alpv');pv.style.display='none';pv.removeAttribute('src');$('alclr').style.display='none';}
   $('alclr').onclick=alclear;
+  function alqclear(){alqcur=null;alqdim=null;var pv=$('alqpv');pv.style.display='none';pv.removeAttribute('src');$('alqclr').style.display='none';}
+  $('alqclr').onclick=alqclear;
+  function alFillFromCode(code){
+    var o=alat.filter(function(r){return r.kodQr&&r.kodQr===code;})[0];
+    if(!o)return false;
+    if(!$('alnm').value.trim())$('alnm').value=o.barang||'';
+    if(!$('alsp').value.trim())$('alsp').value=o.spec||'';
+    if(!alcur&&o.thumb){alcur=o.thumb;var pv=$('alpv');pv.src=o.thumb;pv.style.display='block';$('alclr').style.display='inline';}
+    alHint();return true;
+  }
+  async function alqpick(file){
+    if(!file)return;
+    say('alqmsg','Membaca QR…');
+    try{
+      var q=await qprep(file);
+      alqcur=q.img;alqdim={w:q.w,h:q.h};var pv=$('alqpv');pv.src=q.img;pv.style.display='block';$('alqclr').style.display='inline';
+      if(q.code){
+        $('alkod').value=q.code;
+        say('alqmsg',alFillFromCode(q.code)?'✅ Kod dibaca dan maklumat barang diisi daripada rekod terdahulu.':'✅ Kod dibaca: '+q.code);
+      }else say('alqmsg','Kod tak dapat dibaca daripada gambar. Taip kod sendiri atau cuba gambar yang lebih jelas.',true);
+    }catch(e){alqclear();say('alqmsg','Gambar tidak dapat dibaca. Cuba gambar lain.',true);}
+  }
+  ['alqcam','alqgal'].forEach(function(id){var el=$(id);el.addEventListener('change',function(){var f=el.files&&el.files[0];el.value='';alqpick(f);});});
+  $('alkod').addEventListener('change',function(){var c=$('alkod').value.trim();if(c&&alFillFromCode(c))say('alqmsg','Maklumat barang diisi daripada rekod terdahulu.');});
   function alReset(){
+    alqclear();$('alkod').value='';$('allk').value='';say('alqmsg','');
     alclear();$('alnm').value='';$('alsp').value='';$('alnt').value='';$('ald1').value=ymd(Date.now());
     alEdit=null;$('alsave').textContent='🎛️ Simpan Pinjaman';$('alcancel').classList.add('hidden');$('alTitle').textContent='Tambah pinjaman alat';$('alhint').textContent='';
   }
@@ -1403,6 +1450,9 @@ var firebaseConfig = {
   $('alcancel').onclick=function(){alReset();say('almsg','Edit dibatalkan.');};
   function startEditAlat(r){
     alEdit=r.id;alcur=r.thumb||null;
+    $('allk').value=r.lokasi||'';$('alkod').value=r.kodQr||'';alqcur=r.qrImg||null;alqdim=r.qrW?{w:r.qrW,h:r.qrH}:null;
+    var qpv=$('alqpv');
+    if(r.qrImg){qpv.src=r.qrImg;qpv.style.display='block';$('alqclr').style.display='inline';}else{qpv.style.display='none';qpv.removeAttribute('src');$('alqclr').style.display='none';}
     $('alnm').value=r.barang||'';$('alsp').value=r.spec||'';$('alpm').value=r.peminjam||'';$('ald1').value=r.dari||ymd(Date.now());$('alnt').value=r.catatan||'';
     var pv=$('alpv');
     if(r.thumb){pv.src=r.thumb;pv.style.display='block';$('alclr').style.display='inline';}else{pv.style.display='none';pv.removeAttribute('src');$('alclr').style.display='none';}
@@ -1412,12 +1462,13 @@ var firebaseConfig = {
   }
   $('alsave').onclick=function(){
     var u=auth.currentUser;if(!u)return;
-    var nm=$('alnm').value.trim(),pm=$('alpm').value.trim(),a=$('ald1').value,b=$('alsave');
+    var nm=$('alnm').value.trim(),pm=$('alpm').value.trim(),lk=$('allk').value.trim(),a=$('ald1').value,b=$('alsave');
     if(!nm){say('almsg','Sila isi nama barang.',true);$('alnm').focus();return;}
     if(!pm){say('almsg','Sila isi nama peminjam.',true);$('alpm').focus();return;}
+    if(!lk){say('almsg','Sila isi lokasi tujuan.',true);$('allk').focus();return;}
     if(!a){say('almsg','Sila pilih tarikh ambil.',true);return;}
     try{localStorage.setItem('alat:peminjam',pm);}catch(e){}
-    var data={barang:nm,spec:$('alsp').value.trim(),peminjam:pm,thumb:alcur||'',dari:a,catatan:$('alnt').value.trim()};
+    var data={barang:nm,spec:$('alsp').value.trim(),peminjam:pm,lokasi:lk,kodQr:$('alkod').value.trim(),qrImg:alqcur||'',qrW:(alqdim&&alqdim.w)||0,qrH:(alqdim&&alqdim.h)||0,thumb:alcur||'',dari:a,catatan:$('alnt').value.trim()};
     b.disabled=true;
     var wasEdit=!!alEdit,p;
     if(wasEdit){data.edited=Date.now();p=db.collection('alat').doc(alEdit).update(data);}
@@ -1430,12 +1481,14 @@ var firebaseConfig = {
   function alStatus(r){return r.dipulang?('✅ Dipulang '+fmt(r.tarikhPulang||ymd(r.dipulang))+' '+hm(r.dipulang)):('🎛️ Belum dipulang (sejak '+fmt(r.dari)+')');}
   function alView(){
     var q=($('alq').value||'').trim().toLowerCase();
-    return alat.filter(function(r){return !q||((r.barang||'')+' '+(r.spec||'')+' '+(r.peminjam||'')+' '+(r.catatan||'')).toLowerCase().indexOf(q)>-1;});
+    return alat.filter(function(r){return !q||((r.barang||'')+' '+(r.spec||'')+' '+(r.peminjam||'')+' '+(r.lokasi||'')+' '+(r.kodQr||'')+' '+(r.catatan||'')).toLowerCase().indexOf(q)>-1;});
   }
   function renderAlat(){
     var box=$('allist'),LV=alView();$('alcnt').textContent=LV.length;
     var dl=$('dal'),seen={};dl.innerHTML='';
     alat.forEach(function(r){var v=(r.barang||'').trim(),k=v.toLowerCase();if(v&&!seen[k]){seen[k]=1;var o=document.createElement('option');o.value=v;dl.appendChild(o);}});
+    var dk=$('dalok'),sk={};dk.innerHTML='';
+    ['Dewan Budi Siswa','Mini Studio Muzik'].concat(alat.map(function(r){return (r.lokasi||'').trim();})).forEach(function(v){var k=v.toLowerCase();if(v&&!sk[k]){sk[k]=1;var o=document.createElement('option');o.value=v;dk.appendChild(o);}});
     if(!LV.length){box.innerHTML='<div class="empty">'+(alat.length?'Tiada padanan.':'Belum ada rekod pinjaman alat.')+'</div>';return;}
     box.innerHTML='';
     var outN=LV.filter(function(x){return !x.dipulang;}).length,retN=LV.length-outN,last=null;
@@ -1451,6 +1504,9 @@ var firebaseConfig = {
       d.innerHTML=(r.thumb?'<img src="'+r.thumb+'" alt="">':'')+'<div class="t"><b>'+esc(r.barang)+'</b>'+
         (r.spec?'<div class="n">Spesifikasi: '+esc(r.spec)+'</div>':'')+
         '<div class="n">Peminjam: '+esc(r.peminjam)+'</div>'+
+        (r.lokasi?'<div class="n">📍 Lokasi tujuan: '+esc(r.lokasi)+'</div>':'')+
+        (r.kodQr?'<div class="n">🔖 Kod: '+esc(r.kodQr)+'</div>':'')+
+        (r.qrImg?'<div class="qrrow"><img src="'+r.qrImg+'" alt="QR"></div>':'')+
         '<div class="n">Ambil: '+fmt(r.dari)+' · Pulang: '+(r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang))+' '+hm(r.dipulang):'—')+'</div>'+
         '<div class="n"'+(r.dipulang?'':' style="color:var(--bad)"')+'>'+alStatus(r)+'</div>'+
         (r.catatan?'<div class="n">'+esc(r.catatan)+'</div>':'')+'</div>'+
@@ -1458,6 +1514,7 @@ var firebaseConfig = {
         '<button class="x ed" type="button" aria-label="Edit">✏️</button><button class="x del" type="button" aria-label="Padam">✕</button>';
       var rb=d.querySelector('.ret');
       if(rb)rb.onclick=function(){rb.disabled=true;var now=Date.now();db.collection('alat').doc(r.id).update({dipulang:now,tarikhPulang:ymd(now)}).then(function(){say('almsg','✅ "'+r.barang+'" dipulangkan.');}).catch(function(e){rb.disabled=false;say('almsg','Gagal. '+why(e),true);});};
+      d.querySelectorAll('.qrrow img').forEach(function(im){im.onclick=function(){zoom(im.src);};});
       d.querySelector('.ed').onclick=function(){startEditAlat(r);};
       var x=d.querySelector('.del'),armed=false;
       x.onclick=function(){
@@ -1486,16 +1543,17 @@ var firebaseConfig = {
     btn.disabled=true;btn.textContent='Menyediakan Excel…';
     try{
       var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Pinjaman Alat');
-      ws.columns=[{header:'Bil',width:6},{header:'Gambar',width:16},{header:'Barang',width:28},{header:'Spesifikasi',width:36},{header:'Peminjam',width:22},{header:'Tarikh Ambil',width:14},{header:'Tarikh Pulang',width:14},{header:'Masa Pulang',width:12},{header:'Status',width:16},{header:'Catatan',width:28}];
+      ws.columns=[{header:'Bil',width:6},{header:'Gambar',width:16},{header:'Barang',width:28},{header:'Spesifikasi',width:36},{header:'Peminjam',width:22},{header:'Lokasi Tujuan',width:22},{header:'Kod QR/Barcode',width:24},{header:'Gambar QR',width:16},{header:'Tarikh Ambil',width:14},{header:'Tarikh Pulang',width:14},{header:'Masa Pulang',width:12},{header:'Status',width:16},{header:'Catatan',width:28}];
       var h=ws.getRow(1);
       h.font={bold:true,color:{argb:'FFFFFFFF'}};
       h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2F8F4E'}};
       h.alignment={vertical:'middle',horizontal:'center'};h.height=24;
       LV.slice().sort(function(a,b){return (a.dari>b.dari)-(a.dari<b.dari)||((a.ts||0)-(b.ts||0));}).forEach(function(r,i){
-        var row=ws.addRow([i+1,'',r.barang,r.spec||'',r.peminjam,fmt(r.dari),r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang)):'',r.dipulang?hm(r.dipulang):'',r.dipulang?'Dipulang':'Belum dipulang',r.catatan||'']);
+        var row=ws.addRow([i+1,'',r.barang,r.spec||'',r.peminjam,r.lokasi||'',r.kodQr||'','',fmt(r.dari),r.dipulang?fmt(r.tarikhPulang||ymd(r.dipulang)):'',r.dipulang?hm(r.dipulang):'',r.dipulang?'Dipulang':'Belum dipulang',r.catatan||'']);
         row.height=75;row.alignment={vertical:'middle',wrapText:true};
-        [1,6,7,8,9].forEach(function(c){row.getCell(c).alignment={vertical:'middle',horizontal:'center'};});
+        [1,9,10,11,12].forEach(function(c){row.getCell(c).alignment={vertical:'middle',horizontal:'center'};});
         if(r.thumb){var gid=wb.addImage({base64:r.thumb,extension:'jpeg'});ws.addImage(gid,{tl:{col:1.08,row:i+1.08},ext:{width:96,height:96}});}
+        if(r.qrImg){var qd=r.qrW?Math.min(96/r.qrW,96/r.qrH):1,qwid=r.qrW?Math.round(r.qrW*qd):96,qhei=r.qrW?Math.round(r.qrH*qd):96,qid=wb.addImage({base64:r.qrImg,extension:'jpeg'});ws.addImage(qid,{tl:{col:7.08,row:i+1.08},ext:{width:qwid,height:qhei}});}
       });
       ws.views=[{state:'frozen',ySplit:1}];
       var buf=await wb.xlsx.writeBuffer(),d=new Date();
