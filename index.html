@@ -381,7 +381,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="msg" id="alxm"></div>
     <div id="allist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 29 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 30 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -1647,11 +1647,11 @@ var firebaseConfig = {
         (r.tujuan?'<div class="n">'+esc(r.tujuan)+'</div>':'')+
         '<div class="n">Dihantar: '+esc(palTime(r))+'</div></div>'+
         '<div class="itl" style="margin-top:8px"></div>'+
-        '<div style="display:flex;gap:6px;margin-top:8px"><button class="x ok" type="button" style="font-size:.85rem">✅ Selesai</button><button class="x del" type="button">✕</button></div>';
+        '<div style="display:flex;gap:6px;margin-top:8px;align-items:center;justify-content:space-between"><button class="x del" type="button">✕</button><button class="x ok" type="button" style="font-size:.85rem;min-width:96px;text-align:center;border:1px solid var(--brand);border-radius:10px;padding:8px 10px;color:var(--brand)">✅ Selesai</button></div>';
       var itl=d.querySelector('.itl');
       items.forEach(function(it){
         var ln=document.createElement('div');ln.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)';
-        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div>'+(/^data:image\//.test(it.gambar||'')?'<img class="pgm" alt="Gambar barang" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">':'')+'<button class="x use" type="button" style="font-size:.85rem">➡️ Guna</button>';
+        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div>'+(/^data:image\//.test(it.gambar||'')?'<img class="pgm" alt="Gambar barang" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">':'')+'<button class="x use" type="button" style="font-size:.85rem;min-width:96px;text-align:center;border:1px solid var(--brand);border-radius:10px;padding:8px 10px;color:var(--brand)">➡️ Guna</button>';
         ln.querySelector('.use').onclick=function(){usePalItem(r,it);};
         var pg=ln.querySelector('.pgm');if(pg){pg.src=it.gambar;pg.onclick=function(){zoom(it.gambar);};}
         itl.appendChild(ln);
