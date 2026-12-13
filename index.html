@@ -1623,6 +1623,7 @@ var firebaseConfig = {
     alReset();
     $('alnm').value=it.barang||'';$('alsp').value=it.spec||'';$('alpm').value=r.nama||'';$('allk').value=r.lokasi||'';
     if(r.tarikh)$('ald1').value=r.tarikh;
+    if(/^data:image\//.test(it.gambar||'')){alcur=it.gambar;var gp=$('alpv');gp.src=it.gambar;gp.style.display='block';$('alclr').style.display='inline';}
     var others=(r.items||[]).filter(function(x){return x!==it;}).map(function(x){return x.barang;});
     $('alnt').value=['Kelab: '+(r.kelab||'-'),'Tel: '+(r.telefon||'-'),r.pulang?'Dijangka pulang: '+fmt(r.pulang):'',r.tujuan||'',others.length?'Barang lain dalam permohonan ini: '+others.join(', '):''].filter(Boolean).join(' | ');
     alHint();
