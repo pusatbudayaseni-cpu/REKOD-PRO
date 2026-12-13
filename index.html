@@ -354,6 +354,25 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <button class="go hidden" id="alcancel" type="button" style="background:none;color:var(--mute);border:1px solid var(--line);margin-top:8px">Batal edit</button>
       <div class="msg" id="almsg"></div>
     </div>
+    <details class="card" id="abdet">
+      <summary>📱 Borang QR &amp; permohonan masuk (<span id="abn">0</span>)</summary>
+      <p class="mute" style="font-size:.88rem;margin:6px 0 0">Orang boleh imbas QR, isi borang permohonan pinjaman barangan teknikal, dan permohonan mereka muncul di sini.</p>
+      <div style="text-align:center">
+        <div id="qrbox2" style="display:inline-block;background:#fff;padding:12px;border-radius:12px;margin-top:10px;min-width:100px;min-height:100px"></div>
+        <input id="abfurl" type="text" readonly aria-label="Pautan borang alat" style="margin-top:10px">
+        <div class="two" style="margin-top:10px">
+          <button class="go" id="abfcopy" type="button" style="flex:1;margin:0">📋 Salin pautan</button>
+          <button class="go" id="abfopen" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">↗️ Buka borang</button>
+        </div>
+        <div class="two" style="margin-top:8px">
+          <button class="go" id="abfdl" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">⬇️ Muat turun QR</button>
+          <button class="go" id="abfprint" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">🖨️ Cetak</button>
+        </div>
+      </div>
+      <div class="msg" id="abfmsg"></div>
+      <h3 style="font-size:.98rem;margin:14px 0 0">Permohonan masuk</h3>
+      <div id="ablist"></div>
+    </details>
     <div class="top">
       <h2>Pinjaman alat saya (<span id="alcnt">0</span>)</h2>
       <input class="search" id="alq" type="text" placeholder="Cari…" aria-label="Cari pinjaman alat">
@@ -362,7 +381,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="msg" id="alxm"></div>
     <div id="allist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 27 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 28 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -731,6 +750,7 @@ var firebaseConfig = {
     $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneD').classList.toggle('hidden',w!=='D');$('paneE').classList.toggle('hidden',w!=='E');
     $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabD').classList.toggle('on',w==='D');$('tabE').classList.toggle('on',w==='E');
     if(w==='D')drawQr();
+    if(w==='E')drawQr2();
   }
   $('tabA').onclick=function(){tab('A');};
   $('tabB').onclick=function(){tab('B');};
@@ -1565,6 +1585,94 @@ var firebaseConfig = {
     }catch(e){say('alxm','Export gagal. Cuba lagi.',true);}
     finally{btn.disabled=false;btn.textContent='📥 Muat Turun Excel (Alat)';}
   };
+
+  /* ---------- BORANG QR: PERMOHONAN PINJAMAN ALAT ---------- */
+  var pal=[],palUnsub=null,qrDone2=false;
+  var alFormUrl=location.origin+location.pathname.replace(/[^\/]*$/,'')+'borang-alat.html';
+  $('abfurl').value=alFormUrl;
+  function drawQr2(){
+    if(qrDone2)return;
+    var pr=window.QRCode?Promise.resolve():loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+    pr.then(function(){
+      var box=$('qrbox2');box.innerHTML='';
+      new QRCode(box,{text:alFormUrl,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+      qrDone2=true;
+    }).catch(function(){say('abfmsg','Gagal memuatkan penjana QR. Semak internet.',true);});
+  }
+  function qrData2(){var c=$('qrbox2').querySelector('canvas');if(c)return c.toDataURL('image/png');var im=$('qrbox2').querySelector('img');return im?im.src:'';}
+  $('abfcopy').onclick=function(){
+    var done=function(){say('abfmsg','✅ Pautan disalin.');};
+    var fb=function(){$('abfurl').select();say('abfmsg','Tekan Ctrl+C untuk salin pautan yang dipilih.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(alFormUrl).then(done).catch(fb);}else fb();
+  };
+  $('abfopen').onclick=function(){window.open(alFormUrl,'_blank','noopener');};
+  $('abfdl').onclick=function(){
+    var u=qrData2();if(!u){say('abfmsg','QR belum sedia. Tunggu sebentar.',true);return;}
+    var a=document.createElement('a');a.href=u;a.download='qr-borang-alat-rekodpro.png';document.body.appendChild(a);a.click();a.remove();
+  };
+  $('abfprint').onclick=function(){
+    var u=qrData2();if(!u){say('abfmsg','QR belum sedia. Tunggu sebentar.',true);return;}
+    var w=window.open('','_blank');
+    if(!w){say('abfmsg','Pop-up disekat. Benarkan pop-up atau muat turun QR dahulu.',true);return;}
+    w.document.write('<title>QR Borang Alat</title><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>Imbas untuk memohon pinjaman barangan teknikal</h1><img src="'+u+'" style="width:320px"><p style="font-size:18px">'+alFormUrl+'</p></body>');
+    w.document.close();setTimeout(function(){w.print();},300);
+  };
+
+  function palTime(r){var ms=(r.ts&&r.ts.toMillis)?r.ts.toMillis():0;return ms?fmt(ymd(ms))+' '+hm(ms):'';}
+  function usePalItem(r,it){
+    alReset();
+    $('alnm').value=it.barang||'';$('alsp').value=it.spec||'';$('alpm').value=r.nama||'';$('allk').value=r.lokasi||'';
+    if(r.tarikh)$('ald1').value=r.tarikh;
+    var others=(r.items||[]).filter(function(x){return x!==it;}).map(function(x){return x.barang;});
+    $('alnt').value=['Kelab: '+(r.kelab||'-'),'Tel: '+(r.telefon||'-'),r.pulang?'Dijangka pulang: '+fmt(r.pulang):'',r.tujuan||'',others.length?'Barang lain dalam permohonan ini: '+others.join(', '):''].filter(Boolean).join(' | ');
+    alHint();
+    window.scrollTo({top:0,behavior:'smooth'});
+    say('almsg','Maklumat daripada permohonan "'+(r.nama||'')+'" sudah diisi. Snap gambar barang (dan QR), kemudian tekan Simpan.');
+  }
+  function renderPal(){
+    var box=$('ablist'),baru=pal.filter(function(r){return r.status!=='selesai';}).length;
+    $('abn').textContent=baru;
+    if(!pal.length){box.innerHTML='<div class="empty">Belum ada permohonan.</div>';return;}
+    box.innerHTML='';
+    pal.forEach(function(r){
+      var done=r.status==='selesai',tel=String(r.telefon||'').replace(/[^\d+]/g,'');
+      var d=document.createElement('div');d.className='row';d.style.flexDirection='column';d.style.alignItems='stretch';
+      var items=(r.items||[]);
+      d.innerHTML='<div class="t"><b>'+esc(r.nama)+'</b> <span class="n">'+(done?'✅ Selesai':'🆕 Baru')+'</span>'+
+        (r.kelab?'<div class="n">Kelab: '+esc(r.kelab)+'</div>':'')+
+        '<div class="n">📞 <a href="tel:'+esc(tel)+'" style="color:inherit">'+esc(r.telefon)+'</a></div>'+
+        '<div class="n">📍 Lokasi tujuan: '+esc(r.lokasi)+'</div>'+
+        '<div class="n">Ambil: '+fmt(r.tarikh)+' · Pulang: '+fmt(r.pulang)+'</div>'+
+        (r.tujuan?'<div class="n">'+esc(r.tujuan)+'</div>':'')+
+        '<div class="n">Dihantar: '+esc(palTime(r))+'</div></div>'+
+        '<div class="itl" style="margin-top:8px"></div>'+
+        '<div style="display:flex;gap:6px;margin-top:8px"><button class="x ok" type="button" style="font-size:.85rem">✅ Selesai</button><button class="x del" type="button">✕</button></div>';
+      var itl=d.querySelector('.itl');
+      items.forEach(function(it){
+        var ln=document.createElement('div');ln.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)';
+        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div><button class="x use" type="button" style="font-size:.85rem">➡️ Guna</button>';
+        ln.querySelector('.use').onclick=function(){usePalItem(r,it);};
+        itl.appendChild(ln);
+      });
+      var okb=d.querySelector('.ok');
+      if(done)okb.style.display='none';
+      okb.onclick=function(){okb.disabled=true;db.collection('permohonan_alat').doc(r.id).update({status:'selesai'}).catch(function(e){okb.disabled=false;say('abfmsg','Gagal. '+why(e),true);});};
+      var x=d.querySelector('.del'),armed=false;
+      x.onclick=function(){
+        if(!armed){armed=true;x.textContent='Padam?';setTimeout(function(){armed=false;x.textContent='✕';},3000);return;}
+        db.collection('permohonan_alat').doc(r.id).delete().catch(function(e){say('abfmsg','Gagal padam. '+why(e),true);});
+      };
+      box.appendChild(d);
+    });
+  }
+  auth.onAuthStateChanged(function(u){
+    if(palUnsub){palUnsub();palUnsub=null;}
+    if(!u){pal=[];renderPal();return;}
+    palUnsub=db.collection('permohonan_alat').orderBy('ts','desc').limit(200).onSnapshot(function(sn){
+      pal=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;});renderPal();
+    },function(){say('abfmsg','Gagal memuatkan permohonan. Semak peraturan Firestore untuk "permohonan_alat".',true);});
+  });
+  renderPal();
 })();
 </script>
 </body>
