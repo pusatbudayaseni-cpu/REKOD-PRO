@@ -25,6 +25,11 @@ textarea{min-height:76px;resize:vertical}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.88rem;color:var(--mute)}
 .item .rm{border:0;background:none;color:var(--mute);font-size:1.05rem;cursor:pointer;padding:2px 6px}
 .item input{background:var(--card)}
+.pics{display:flex;gap:8px;margin-top:4px}
+.pbtn{flex:1;padding:10px 6px;border:1px solid var(--brand);border-radius:10px;background:none;color:var(--brand);font:inherit;font-weight:600;font-size:.88rem;cursor:pointer}
+.pv{position:relative;display:inline-block;margin-top:8px}
+.pv img{display:block;max-width:100%;max-height:170px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.pv .pvx{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--bad);color:#fff;cursor:pointer;line-height:1}
 .two{display:flex;gap:10px}.two>div{flex:1}
 .msg{margin-top:10px;font-size:.92rem;min-height:1.2em}
 .err{color:var(--bad)}
@@ -60,7 +65,7 @@ textarea{min-height:76px;resize:vertical}
 
     <div class="two">
       <div><label class="f" for="tarikh">Tarikh ambil *</label><input id="tarikh" type="date"></div>
-      <div><label class="f" for="pulang">Tarikh pulang *</label><input id="pulang" type="date"></div>
+      <div><label class="f" for="pulang">Tarikh pulang <small>(pilihan)</small></label><input id="pulang" type="date"></div>
     </div>
 
     <label class="f" for="tujuan">Tujuan <small>(pilihan)</small></label>
@@ -116,6 +121,44 @@ var firebaseConfig = {
   }
   renderClubs();
 
+  /* ---------- gambar (dimampatkan, disimpan dalam item) ---------- */
+  var IMG_MAX=90000; // ~90KB setiap gambar (had dokumen Firestore 1MB)
+  function compress(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){
+        URL.revokeObjectURL(url);
+        var dim=800,q=0.7,out='';
+        for(var tries=0;tries<12;tries++){
+          var sc=Math.min(1,dim/Math.max(im.width,im.height)),c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+          var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+          out=c.toDataURL('image/jpeg',q);
+          if(out.length<=IMG_MAX)return res(out);
+          if(q>0.45)q-=0.1;else dim=Math.round(dim*0.8);
+        }
+        rej(new Error('besar'));
+      };
+      im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('format'));};
+      im.src=url;
+    });
+  }
+  function wirePic(d){
+    var pv=d.querySelector('.pv'),img=pv.querySelector('img');
+    function pick(inp){
+      var f=inp.files&&inp.files[0];inp.value='';
+      if(!f)return;
+      say('Memproses gambar…');
+      compress(f).then(function(u){d._img=u;img.src=u;pv.classList.remove('hidden');say('');})
+        .catch(function(){say('Gambar tidak dapat diproses. Cuba gambar lain (JPG atau PNG).',true);});
+    }
+    d.querySelector('.cam').onclick=function(){d.querySelector('.fcam').click();};
+    d.querySelector('.gal').onclick=function(){d.querySelector('.fgal').click();};
+    d.querySelector('.fcam').onchange=function(){pick(this);};
+    d.querySelector('.fgal').onchange=function(){pick(this);};
+    d.querySelector('.pvx').onclick=function(){d._img='';img.removeAttribute('src');pv.classList.add('hidden');};
+  }
+
   /* ---------- senarai barang ---------- */
   function itemCount(){return $('items').children.length;}
   function addItem(){
@@ -123,7 +166,12 @@ var firebaseConfig = {
     var d=document.createElement('div');d.className='item';
     d.innerHTML='<div class="top"><span class="lbl"></span><button class="rm" type="button" aria-label="Buang barang">✕</button></div>'+
       '<label class="f" style="margin-top:8px">Nama barang *</label><input class="bn" type="text" maxlength="100" placeholder="cth: Kamera Canon EOS">'+
-      '<label class="f">Spesifikasi / keperluan <small>(pilihan)</small></label><input class="bs" type="text" maxlength="150" placeholder="cth: dengan tripod dan bateri tambahan">';
+      '<label class="f">Spesifikasi / keperluan <small>(pilihan)</small></label><input class="bs" type="text" maxlength="150" placeholder="cth: dengan tripod dan bateri tambahan">'+
+      '<label class="f">Gambar barang <small>(pilihan)</small></label>'+
+      '<div class="pics"><button class="pbtn cam" type="button">📷 Ambil gambar</button><button class="pbtn gal" type="button">🖼️ Pilih gambar</button></div>'+
+      '<input class="fcam" type="file" accept="image/*" capture="environment" hidden><input class="fgal" type="file" accept="image/*" hidden>'+
+      '<div class="pv hidden"><img alt="Pratonton gambar"><button class="pvx" type="button" aria-label="Buang gambar">✕</button></div>';
+    wirePic(d);
     d.querySelector('.rm').onclick=function(){if(itemCount()>1){d.remove();renumber();}else{say('Sekurang-kurangnya satu barang diperlukan.',true);}};
     $('items').appendChild(d);renumber();
   }
@@ -150,16 +198,19 @@ var firebaseConfig = {
     var items=[],bad=false;
     Array.prototype.forEach.call($('items').children,function(d){
       var b=d.querySelector('.bn').value.trim(),s=d.querySelector('.bs').value.trim();
-      if(!b&&!s)return;
+      if(!b&&!s&&!d._img)return;
       if(!b){bad=true;return;}
-      items.push({barang:b,spec:s});
+      var it={barang:b,spec:s};
+      if(d._img)it.gambar=d._img;
+      items.push(it);
     });
-    if(bad){say('Sila isi nama barang bagi setiap baris spesifikasi.',true);return;}
+    if(bad){say('Sila isi nama barang bagi setiap barang yang ada spesifikasi atau gambar.',true);return;}
     if(!items.length){say('Sila isi sekurang-kurangnya satu barang.',true);return;}
     if(!lokasi){say('Sila isi lokasi tujuan.',true);$('lokasi').focus();return;}
     if(!tarikh){say('Sila pilih tarikh ambil.',true);return;}
-    if(!pulang){say('Sila pilih tarikh pulang.',true);return;}
-    if(pulang<tarikh){say('Tarikh pulang mesti sama atau selepas tarikh ambil.',true);return;}
+    if(pulang&&pulang<tarikh){say('Tarikh pulang mesti sama atau selepas tarikh ambil.',true);return;}
+    var total=items.reduce(function(n,i){return n+(i.gambar?i.gambar.length:0);},0);
+    if(total>800000){say('Gambar terlalu besar. Buang sebahagian gambar atau kurangkan bilangan barang.',true);return;}
     var last=0;try{last=parseInt(localStorage.getItem('borang-alat:last')||'0',10)||0;}catch(e){}
     if(Date.now()-last<20000){say('Sila tunggu sebentar sebelum menghantar lagi.',true);return;}
     var b=$('send');b.disabled=true;say('Menghantar…');
