@@ -1642,7 +1642,7 @@ var firebaseConfig = {
         (r.kelab?'<div class="n">Kelab: '+esc(r.kelab)+'</div>':'')+
         '<div class="n">📞 <a href="tel:'+esc(tel)+'" style="color:inherit">'+esc(r.telefon)+'</a></div>'+
         '<div class="n">📍 Lokasi tujuan: '+esc(r.lokasi)+'</div>'+
-        '<div class="n">Ambil: '+fmt(r.tarikh)+' · Pulang: '+fmt(r.pulang)+'</div>'+
+        '<div class="n">Ambil: '+fmt(r.tarikh)+' · Pulang: '+(fmt(r.pulang)||'belum ditetapkan')+'</div>'+
         (r.tujuan?'<div class="n">'+esc(r.tujuan)+'</div>':'')+
         '<div class="n">Dihantar: '+esc(palTime(r))+'</div></div>'+
         '<div class="itl" style="margin-top:8px"></div>'+
@@ -1650,8 +1650,9 @@ var firebaseConfig = {
       var itl=d.querySelector('.itl');
       items.forEach(function(it){
         var ln=document.createElement('div');ln.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)';
-        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div><button class="x use" type="button" style="font-size:.85rem">➡️ Guna</button>';
+        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div>'+(/^data:image\//.test(it.gambar||'')?'<img class="pgm" alt="Gambar barang" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">':'')+'<button class="x use" type="button" style="font-size:.85rem">➡️ Guna</button>';
         ln.querySelector('.use').onclick=function(){usePalItem(r,it);};
+        var pg=ln.querySelector('.pgm');if(pg){pg.src=it.gambar;pg.onclick=function(){zoom(it.gambar);};}
         itl.appendChild(ln);
       });
       var okb=d.querySelector('.ok');
