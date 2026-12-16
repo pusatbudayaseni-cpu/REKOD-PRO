@@ -373,6 +373,38 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <h3 style="font-size:.98rem;margin:14px 0 0">Permohonan masuk</h3>
       <div id="ablist"></div>
     </details>
+    <details class="card" id="acdet">
+      <summary>🏷️ Senarai Alat PBS &amp; Sticker QR (<span id="acn">0</span>)</summary>
+      <p class="mute" style="font-size:.88rem;margin:6px 0 0">Daftarkan setiap peralatan sekali. Setiap alat dapat kod unik dan sticker QR. Bila sesiapa mengimbas sticker itu dengan kamera telefon, nama dan gambar alat terus keluar.</p>
+      <h3 id="acTitle" style="font-size:.98rem;margin:14px 0 0">Tambah alat</h3>
+      <div class="pick" style="margin-top:6px">
+        <label for="accam"><span>📷</span>Snap Alat</label>
+        <label for="acgal"><span>🖼️</span>Upload Gambar</label>
+      </div>
+      <input id="accam" type="file" accept="image/*" capture="environment">
+      <input id="acgal" type="file" accept="image/*">
+      <img class="pv" id="acpv" alt="Gambar alat">
+      <button class="link" id="acclr" type="button" style="display:none;margin-top:6px">✕ Buang gambar</button>
+      <label class="f" for="acnm">Nama alat</label>
+      <input id="acnm" type="text" placeholder="cth: Mikrofon tanpa wayar Shure" autocomplete="off">
+      <label class="f" for="acsp">Spesifikasi</label>
+      <textarea id="acsp" placeholder="cth: Model, no. siri, kelengkapan"></textarea>
+      <label class="f" for="aclk">Lokasi simpanan</label>
+      <input id="aclk" type="text" list="dalok" placeholder="cth: Bilik peralatan" autocomplete="off">
+      <label class="f" for="ackod">Kod alat</label>
+      <input id="ackod" type="text" placeholder="Kosongkan untuk kod automatik (PBS-ALT-0001)" autocomplete="off">
+      <button class="go" id="acsave" type="button">💾 Simpan Alat</button>
+      <button class="go hidden" id="accancel" type="button" style="background:none;color:var(--mute);border:1px solid var(--line);margin-top:8px">Batal edit</button>
+      <div class="msg" id="acmsg"></div>
+      <h3 style="font-size:.98rem;margin:16px 0 0">Senarai alat</h3>
+      <input class="search" id="acq" type="text" placeholder="Cari alat…" aria-label="Cari alat" style="max-width:none;margin-top:6px!important">
+      <div class="two" style="margin-top:10px">
+        <button class="go" id="acprintsel" type="button" style="flex:1;margin:0">🖨️ Cetak sticker (dipilih)</button>
+        <button class="go" id="acprintall" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">🖨️ Cetak semua</button>
+      </div>
+      <div class="msg" id="acpmsg"></div>
+      <div id="aclist"></div>
+    </details>
     <div class="top">
       <h2>Pinjaman alat saya (<span id="alcnt">0</span>)</h2>
       <input class="search" id="alq" type="text" placeholder="Cari…" aria-label="Cari pinjaman alat">
@@ -1204,7 +1236,8 @@ var firebaseConfig = {
 
   /* ---------- BORANG QR / PERMOHONAN ---------- */
   var pms=[],pmUnsub=null,qrDone=false;
-  var formUrl=location.origin+location.pathname.replace(/[^\/]*$/,'')+'borang.html';
+  function baseUrl(){var p=location.pathname;if(!/\/$/.test(p)&&!/\.[a-z0-9]+$/i.test(p))p+='/';return location.origin+p.replace(/[^\/]*$/,'');}
+  var formUrl=baseUrl()+'borang.html';
   $('bfurl').value=formUrl;
   function drawQr(){
     if(qrDone)return;
@@ -1433,6 +1466,8 @@ var firebaseConfig = {
   function alqclear(){alqcur=null;alqdim=null;var pv=$('alqpv');pv.style.display='none';pv.removeAttribute('src');$('alqclr').style.display='none';}
   $('alqclr').onclick=alqclear;
   function alFillFromCode(code){
+    var ca=catFromCode(code);
+    if(ca){fillFromCat(ca);return true;}
     var o=alat.filter(function(r){return r.kodQr&&r.kodQr===code;})[0];
     if(!o)return false;
     if(!$('alnm').value.trim())$('alnm').value=o.barang||'';
@@ -1448,7 +1483,7 @@ var firebaseConfig = {
       alqcur=q.img;alqdim={w:q.w,h:q.h};var pv=$('alqpv');pv.src=q.img;pv.style.display='block';$('alqclr').style.display='inline';
       if(q.code){
         $('alkod').value=q.code;
-        say('alqmsg',alFillFromCode(q.code)?'✅ Kod dibaca dan maklumat barang diisi daripada rekod terdahulu.':'✅ Kod dibaca: '+q.code);
+        var kc=catFromCode(q.code);say('alqmsg',alFillFromCode(q.code)?(kc?'✅ Alat dikenal pasti: '+kc.nama+'.':'✅ Kod dibaca dan maklumat barang diisi daripada rekod terdahulu.'):'✅ Kod dibaca: '+q.code);
       }else say('alqmsg','Kod tak dapat dibaca daripada gambar. Taip kod sendiri atau cuba gambar yang lebih jelas.',true);
     }catch(e){alqclear();say('alqmsg','Gambar tidak dapat dibaca. Cuba gambar lain.',true);}
   }
@@ -1588,7 +1623,7 @@ var firebaseConfig = {
 
   /* ---------- BORANG QR: PERMOHONAN PINJAMAN ALAT ---------- */
   var pal=[],palUnsub=null,qrDone2=false;
-  var alFormUrl=location.origin+location.pathname.replace(/[^\/]*$/,'')+'borang-alat.html';
+  var alFormUrl=baseUrl()+'borang-alat.html';
   $('abfurl').value=alFormUrl;
   function drawQr2(){
     if(qrDone2)return;
@@ -1623,7 +1658,6 @@ var firebaseConfig = {
     alReset();
     $('alnm').value=it.barang||'';$('alsp').value=it.spec||'';$('alpm').value=r.nama||'';$('allk').value=r.lokasi||'';
     if(r.tarikh)$('ald1').value=r.tarikh;
-    if(/^data:image\//.test(it.gambar||'')){alcur=it.gambar;var gp=$('alpv');gp.src=it.gambar;gp.style.display='block';$('alclr').style.display='inline';}
     var others=(r.items||[]).filter(function(x){return x!==it;}).map(function(x){return x.barang;});
     $('alnt').value=['Kelab: '+(r.kelab||'-'),'Tel: '+(r.telefon||'-'),r.pulang?'Dijangka pulang: '+fmt(r.pulang):'',r.tujuan||'',others.length?'Barang lain dalam permohonan ini: '+others.join(', '):''].filter(Boolean).join(' | ');
     alHint();
@@ -1643,17 +1677,16 @@ var firebaseConfig = {
         (r.kelab?'<div class="n">Kelab: '+esc(r.kelab)+'</div>':'')+
         '<div class="n">📞 <a href="tel:'+esc(tel)+'" style="color:inherit">'+esc(r.telefon)+'</a></div>'+
         '<div class="n">📍 Lokasi tujuan: '+esc(r.lokasi)+'</div>'+
-        '<div class="n">Ambil: '+fmt(r.tarikh)+' · Pulang: '+(fmt(r.pulang)||'belum ditetapkan')+'</div>'+
+        '<div class="n">Ambil: '+fmt(r.tarikh)+' · Pulang: '+fmt(r.pulang)+'</div>'+
         (r.tujuan?'<div class="n">'+esc(r.tujuan)+'</div>':'')+
         '<div class="n">Dihantar: '+esc(palTime(r))+'</div></div>'+
         '<div class="itl" style="margin-top:8px"></div>'+
-        '<div style="display:flex;gap:6px;margin-top:8px;align-items:center;justify-content:space-between"><button class="x del" type="button">✕</button><button class="x ok" type="button" style="font-size:.85rem;min-width:96px;text-align:center;border:1px solid var(--brand);border-radius:10px;padding:8px 10px;color:var(--brand)">✅ Selesai</button></div>';
+        '<div style="display:flex;gap:6px;margin-top:8px"><button class="x ok" type="button" style="font-size:.85rem">✅ Selesai</button><button class="x del" type="button">✕</button></div>';
       var itl=d.querySelector('.itl');
       items.forEach(function(it){
         var ln=document.createElement('div');ln.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)';
-        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div>'+(/^data:image\//.test(it.gambar||'')?'<img class="pgm" alt="Gambar barang" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">':'')+'<button class="x use" type="button" style="font-size:.85rem;min-width:96px;text-align:center;border:1px solid var(--brand);border-radius:10px;padding:8px 10px;color:var(--brand)">➡️ Guna</button>';
+        ln.innerHTML='<div style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">'+esc(it.barang)+'</b>'+(it.spec?'<span class="n">'+esc(it.spec)+'</span>':'')+'</div><button class="x use" type="button" style="font-size:.85rem">➡️ Guna</button>';
         ln.querySelector('.use').onclick=function(){usePalItem(r,it);};
-        var pg=ln.querySelector('.pgm');if(pg){pg.src=it.gambar;pg.onclick=function(){zoom(it.gambar);};}
         itl.appendChild(ln);
       });
       var okb=d.querySelector('.ok');
@@ -1675,6 +1708,137 @@ var firebaseConfig = {
     },function(){say('abfmsg','Gagal memuatkan permohonan. Semak peraturan Firestore untuk "permohonan_alat".',true);});
   });
   renderPal();
+
+  /* ---------- SENARAI ALAT PBS & STICKER QR ---------- */
+  var acat=[],acUnsub=null,accur=null,acEdit=null,acSel={};
+  function itemUrl(id){return baseUrl()+'alat.html?id='+encodeURIComponent(id);}
+  function nextKod(){var mx=0;acat.forEach(function(a){var m=/^PBS-ALT-(\d+)$/i.exec(a.kod||'');if(m)mx=Math.max(mx,parseInt(m[1],10));});return 'PBS-ALT-'+String(mx+1).padStart(4,'0');}
+  function ensureQr(){return window.QRCode?Promise.resolve():loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');}
+  function qrPng(text,size){
+    return ensureQr().then(function(){return new Promise(function(res){
+      var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';document.body.appendChild(box);
+      new QRCode(box,{text:text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M});
+      setTimeout(function(){var c=box.querySelector('canvas'),u=c?c.toDataURL('image/png'):((box.querySelector('img')||{}).src||'');box.remove();res(u);},80);
+    });});
+  }
+  async function acpick(file){
+    if(!file)return;
+    try{accur=await prep(file);var pv=$('acpv');pv.src=accur;pv.style.display='block';$('acclr').style.display='inline';}
+    catch(e){accur=null;say('acmsg','Gambar tidak dapat dibaca. Cuba gambar lain.',true);}
+  }
+  ['accam','acgal'].forEach(function(id){var el=$(id);el.addEventListener('change',function(){var f=el.files&&el.files[0];el.value='';acpick(f);});});
+  function acclear(){accur=null;var pv=$('acpv');pv.style.display='none';pv.removeAttribute('src');$('acclr').style.display='none';}
+  $('acclr').onclick=acclear;
+  function acReset(){acclear();$('acnm').value='';$('acsp').value='';$('aclk').value='';$('ackod').value='';$('ackod').disabled=false;acEdit=null;$('acsave').textContent='💾 Simpan Alat';$('accancel').classList.add('hidden');$('acTitle').textContent='Tambah alat';}
+  $('accancel').onclick=function(){acReset();say('acmsg','Edit dibatalkan.');};
+  function startEditCat(a){
+    acEdit=a.id;accur=a.thumb||null;
+    $('acnm').value=a.nama||'';$('acsp').value=a.spec||'';$('aclk').value=a.lokasi||'';$('ackod').value=a.kod||'';$('ackod').disabled=true;
+    var pv=$('acpv');
+    if(a.thumb){pv.src=a.thumb;pv.style.display='block';$('acclr').style.display='inline';}else{pv.style.display='none';pv.removeAttribute('src');$('acclr').style.display='none';}
+    $('acsave').textContent='💾 Kemas kini Alat';$('accancel').classList.remove('hidden');$('acTitle').textContent='Edit alat ('+a.kod+')';
+    $('acdet').open=true;say('acmsg','✏️ Sedang edit "'+(a.nama||'')+'". Sticker QR sedia ada kekal sah.');
+    $('acdet').scrollIntoView({behavior:'smooth',block:'start'});$('acnm').focus();
+  }
+  $('acsave').onclick=function(){
+    var u=auth.currentUser;if(!u)return;
+    var nama=$('acnm').value.trim(),b=$('acsave');
+    if(!nama){say('acmsg','Sila isi nama alat.',true);$('acnm').focus();return;}
+    var data={nama:nama,spec:$('acsp').value.trim(),lokasi:$('aclk').value.trim(),thumb:accur||''},p;
+    b.disabled=true;
+    if(acEdit){data.edited=Date.now();p=db.collection('alat_senarai').doc(acEdit).update(data);}
+    else{
+      var kod=($('ackod').value.trim()||nextKod()).toUpperCase(),id=kod.toLowerCase().replace(/[^a-z0-9-]/g,'-');
+      if(acat.some(function(x){return x.id===id;})){b.disabled=false;say('acmsg','Kod "'+kod+'" sudah digunakan. Pilih kod lain atau kosongkan untuk kod automatik.',true);return;}
+      data.uid=u.uid;data.kod=kod;data.ts=Date.now();
+      p=db.collection('alat_senarai').doc(id).set(data);
+    }
+    var wasEdit=!!acEdit;
+    p.then(function(){acReset();say('acmsg',wasEdit?'✅ Alat dikemas kini.':'✅ Alat didaftarkan. Cetak sticker QR di bawah.');})
+     .catch(function(e){say('acmsg',(e&&e.code==='permission-denied')?'Gagal. Peraturan Firestore untuk "alat_senarai" belum dikemas kini, atau kod ini dimiliki akaun lain.':'Gagal simpan. '+why(e),true);})
+     .then(function(){b.disabled=false;});
+  };
+  function acView(){var q=($('acq').value||'').trim().toLowerCase();return acat.filter(function(a){return !q||((a.nama||'')+' '+(a.kod||'')+' '+(a.spec||'')+' '+(a.lokasi||'')).toLowerCase().indexOf(q)>-1;});}
+  function renderCat(){
+    var box=$('aclist'),LV=acView();$('acn').textContent=acat.length;
+    Object.keys(acSel).forEach(function(id){if(!acat.some(function(a){return a.id===id;}))delete acSel[id];});
+    if(!LV.length){box.innerHTML='<div class="empty">'+(acat.length?'Tiada padanan.':'Belum ada alat didaftarkan.')+'</div>';renderAlatDatalist();return;}
+    box.innerHTML='';
+    var u=auth.currentUser;
+    LV.forEach(function(a){
+      var d=document.createElement('div');d.className='row';d.style.alignItems='center';
+      d.innerHTML='<input type="checkbox" class="sel" style="width:20px;height:20px;margin:0 4px 0 0;flex:0 0 auto" aria-label="Pilih"'+(acSel[a.id]?' checked':'')+'>'+
+        (a.thumb?'<img src="'+a.thumb+'" alt="">':'')+'<div class="t"><b>'+esc(a.nama)+'</b><div class="n">🔖 '+esc(a.kod)+'</div>'+(a.lokasi?'<div class="n">📍 '+esc(a.lokasi)+'</div>':'')+(a.spec?'<div class="n">'+esc(a.spec)+'</div>':'')+'</div>'+
+        '<button class="x qr" type="button" title="Lihat sticker QR">🏷️</button>'+
+        ((u&&a.uid===u.uid)?'<button class="x ed" type="button" aria-label="Edit">✏️</button><button class="x del" type="button" aria-label="Padam">✕</button>':'');
+      d.querySelector('.sel').onchange=function(e){if(e.target.checked)acSel[a.id]=true;else delete acSel[a.id];};
+      d.querySelector('.qr').onclick=function(){qrPng(itemUrl(a.id),320).then(function(url){if(url)zoom(url);});};
+      var ed=d.querySelector('.ed');if(ed)ed.onclick=function(){startEditCat(a);};
+      var x=d.querySelector('.del');
+      if(x){var armed=false;x.onclick=function(){
+        if(!armed){armed=true;x.textContent='Padam?';setTimeout(function(){armed=false;x.textContent='✕';},3000);return;}
+        db.collection('alat_senarai').doc(a.id).delete().catch(function(e){say('acmsg','Gagal padam. '+why(e),true);});
+      };}
+      box.appendChild(d);
+    });
+    renderAlatDatalist();
+  }
+  function renderAlatDatalist(){
+    var dl=$('dal');if(!dl)return;dl.innerHTML='';var seen={};
+    acat.map(function(a){return a.nama;}).concat(alat.map(function(r){return r.barang;})).forEach(function(v){v=(v||'').trim();var k=v.toLowerCase();if(v&&!seen[k]){seen[k]=1;var o=document.createElement('option');o.value=v;dl.appendChild(o);}});
+  }
+  $('acq').addEventListener('input',renderCat);
+
+  /* cetak sticker */
+  async function printStickers(list){
+    if(!list.length){say('acpmsg','Tiada alat dipilih. Tanda kotak di sebelah alat yang mahu dicetak.',true);return;}
+    var w=window.open('','_blank');
+    if(!w){say('acpmsg','Pop-up disekat. Benarkan pop-up untuk mencetak sticker.',true);return;}
+    w.document.write('<title>Sticker QR Alat PBS</title><body style="font-family:sans-serif;padding:20px">Menyediakan sticker…</body>');
+    say('acpmsg','Menyediakan '+list.length+' sticker…');
+    try{
+      var cells='';
+      for(var i=0;i<list.length;i++){
+        var a=list[i],url=await qrPng(itemUrl(a.id),200);
+        cells+='<div class="lb"><img src="'+url+'"><div class="tx"><div class="org">PBS UUM</div><div class="nm">'+esc(a.nama)+'</div><div class="kd">'+esc(a.kod)+'</div><div class="sc">Imbas untuk maklumat alat</div></div></div>';
+      }
+      w.document.open();
+      w.document.write('<!DOCTYPE html><title>Sticker QR Alat PBS</title><style>@page{size:A4;margin:8mm}body{margin:0;font-family:Arial,Helvetica,sans-serif}.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.lb{display:flex;align-items:center;gap:3mm;border:1px dashed #888;border-radius:2mm;padding:3mm;height:36mm;break-inside:avoid}.lb img{width:28mm;height:28mm;flex:0 0 auto}.tx{min-width:0}.org{font-size:8pt;font-weight:700;letter-spacing:1px;color:#444}.nm{font-size:11pt;font-weight:700;line-height:1.2;overflow-wrap:anywhere;margin:1mm 0}.kd{font-size:9pt;font-weight:700}.sc{font-size:7pt;color:#555;margin-top:1mm}</style><div class="g">'+cells+'</div>');
+      w.document.close();
+      setTimeout(function(){w.focus();w.print();},400);
+      say('acpmsg','✅ Sticker sedia untuk dicetak ('+list.length+').');
+    }catch(e){try{w.close();}catch(x){}say('acpmsg','Gagal menyediakan sticker. Semak internet dan cuba lagi.',true);}
+  }
+  $('acprintsel').onclick=function(){printStickers(acat.filter(function(a){return acSel[a.id];}));};
+  $('acprintall').onclick=function(){printStickers(acView());};
+
+  auth.onAuthStateChanged(function(u){
+    if(acUnsub){acUnsub();acUnsub=null;}
+    if(!u){acat=[];renderCat();return;}
+    acUnsub=db.collection('alat_senarai').onSnapshot(function(sn){
+      acat=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;}).sort(function(a,b){return (a.kod||'').localeCompare(b.kod||'');});
+      renderCat();
+    },function(){say('acmsg','Gagal memuatkan senarai alat. Semak peraturan Firestore untuk "alat_senarai".',true);});
+  });
+  renderCat();
+
+  /* nama barang sepadan senarai alat -> isi maklumat */
+  function catByName(n){n=(n||'').trim().toLowerCase();return acat.filter(function(a){return (a.nama||'').trim().toLowerCase()===n;})[0];}
+  function catFromCode(code){
+    code=(code||'').trim();if(!code)return null;
+    var m=/[?&]id=([^&#]+)/i.exec(code),id=m?decodeURIComponent(m[1]).toLowerCase():code.toLowerCase();
+    return acat.filter(function(a){return a.id===id||(a.kod||'').toLowerCase()===code.toLowerCase();})[0]||null;
+  }
+  function fillFromCat(a){
+    if(!a)return false;
+    if(!$('alnm').value.trim())$('alnm').value=a.nama||'';
+    if(!$('alsp').value.trim())$('alsp').value=a.spec||'';
+    if(!$('allk').value.trim()&&a.lokasi)$('allk').value=a.lokasi;
+    if(!$('alkod').value.trim())$('alkod').value=a.kod||'';
+    if(!alcur&&a.thumb){alcur=a.thumb;var pv=$('alpv');pv.src=a.thumb;pv.style.display='block';$('alclr').style.display='inline';}
+    alHint();return true;
+  }
+  $('alnm').addEventListener('change',function(){var a=catByName($('alnm').value);if(a&&!alEdit)fillFromCat(a);});
 })();
 </script>
 </body>
