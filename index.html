@@ -335,6 +335,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       </div>
       <input id="alqcam" type="file" accept="image/*" capture="environment">
       <input id="alqgal" type="file" accept="image/*">
+      <button class="go" id="alscan" type="button" style="margin-top:10px;background:none;color:var(--brand);border:1px solid var(--brand)">📷 Imbas dengan kamera (lebih mudah)</button>
       <img class="pv" id="alqpv" alt="QR code barang" style="max-height:150px;object-fit:contain;background:#fff">
       <button class="link" id="alqclr" type="button" style="display:none;margin-top:6px">✕ Buang gambar QR</button>
       <label class="f" for="alkod">Kod QR / barcode</label>
@@ -402,6 +403,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
         <button class="go" id="acprintsel" type="button" style="flex:1;margin:0">🖨️ Cetak sticker (dipilih)</button>
         <button class="go" id="acprintall" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">🖨️ Cetak semua</button>
       </div>
+      <button class="go" id="acscan" type="button" style="margin-top:10px;background:none;color:var(--brand);border:1px solid var(--brand)">📷 Imbas sticker alat</button>
       <div class="msg" id="acpmsg"></div>
       <div id="aclist"></div>
     </details>
@@ -413,7 +415,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="msg" id="alxm"></div>
     <div id="allist"></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 30 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 32 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -548,6 +550,25 @@ var firebaseConfig = {
   }
   /* ---------- GAMBAR QR / BARCODE ---------- */
   var qrs=[],QMAX=6;
+  async function ensureJsQR(){
+    if(window.jsQR)return true;
+    var urls=['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
+    for(var i=0;i<urls.length&&!window.jsQR;i++){try{await loadScript(urls[i]);}catch(e){}}
+    return !!window.jsQR;
+  }
+  function decodeQrMulti(im){
+    var maxSide=Math.max(im.width,im.height),targets=[1200,800,1800,500];
+    for(var t=0;t<targets.length;t++){
+      var sc=Math.min(4,targets[t]/maxSide),w=Math.round(im.width*sc),h=Math.round(im.height*sc),pad=Math.round(Math.max(w,h)*0.08);
+      var cv=document.createElement('canvas');cv.width=w+pad*2;cv.height=h+pad*2;
+      var cx=cv.getContext('2d',{willReadFrequently:true});
+      cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      cx.imageSmoothingEnabled=true;cx.drawImage(im,pad,pad,w,h);
+      var d=cx.getImageData(0,0,cv.width,cv.height),q=window.jsQR&&jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});
+      if(q&&q.data)return q.data;
+    }
+    return '';
+  }
   function qprep(file){
     return new Promise(function(res,rej){
       var url=URL.createObjectURL(file),im=new Image();
@@ -564,13 +585,12 @@ var firebaseConfig = {
         c.getContext('2d').drawImage(im,0,0,c.width,c.height);
         if(!code){
           try{
-            if(!window.jsQR)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js');
-            var idt=c.getContext('2d').getImageData(0,0,c.width,c.height),qq=window.jsQR&&jsQR(idt.data,idt.width,idt.height);
-            if(qq&&qq.data)code=qq.data;
+            await ensureJsQR();
+            code=window.jsQR?decodeQrMulti(im):'';
           }catch(e){}
         }
         URL.revokeObjectURL(url);
-        res({img:c.toDataURL('image/jpeg',0.72),code:code,w:c.width,h:c.height});
+        res({img:c.toDataURL('image/jpeg',0.72),code:code,w:c.width,h:c.height,lib:!!window.jsQR||('BarcodeDetector' in window)});
       };
       im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('x'));};
       im.src=url;
@@ -1484,7 +1504,7 @@ var firebaseConfig = {
       if(q.code){
         $('alkod').value=q.code;
         var kc=catFromCode(q.code);say('alqmsg',alFillFromCode(q.code)?(kc?'✅ Alat dikenal pasti: '+kc.nama+'.':'✅ Kod dibaca dan maklumat barang diisi daripada rekod terdahulu.'):'✅ Kod dibaca: '+q.code);
-      }else say('alqmsg','Kod tak dapat dibaca daripada gambar. Taip kod sendiri atau cuba gambar yang lebih jelas.',true);
+      }else say('alqmsg',q.lib?'Kod tak dapat dibaca daripada gambar ini. Cuba butang Imbas dengan kamera, atau taip kod sendiri.':'Pembaca QR gagal dimuatkan (semak internet). Taip kod sendiri atau cuba lagi.',true);
     }catch(e){alqclear();say('alqmsg','Gambar tidak dapat dibaca. Cuba gambar lain.',true);}
   }
   ['alqcam','alqgal'].forEach(function(id){var el=$(id);el.addEventListener('change',function(){var f=el.files&&el.files[0];el.value='';alqpick(f);});});
@@ -1839,6 +1859,56 @@ var firebaseConfig = {
     alHint();return true;
   }
   $('alnm').addEventListener('change',function(){var a=catByName($('alnm').value);if(a&&!alEdit)fillFromCat(a);});
+
+  /* ---------- IMBAS DENGAN KAMERA (QR / barcode) ---------- */
+  async function startScan(onCode){
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';
+    ov.innerHTML='<video playsinline muted style="width:100%;max-width:520px;max-height:68vh;border-radius:12px;background:#111;object-fit:cover"></video><div class="scm" style="color:#fff;margin:12px;text-align:center;max-width:520px">Membuka kamera…</div><button type="button" class="go" style="max-width:260px;margin:0;background:#fff;color:#000">✕ Tutup</button>';
+    document.body.appendChild(ov);
+    var v=ov.querySelector('video'),m=ov.querySelector('.scm'),stream=null,stopped=false;
+    function stop(){stopped=true;try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(e){}ov.remove();}
+    ov.querySelector('button').onclick=stop;
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});}
+    catch(e){m.textContent='Kamera tak dapat dibuka. Benarkan akses kamera untuk laman ini dalam tetapan pelayar.';return;}
+    v.srcObject=stream;
+    try{await v.play();}catch(e){}
+    var det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector();}catch(e){}}
+    var okLib=await ensureJsQR();
+    if(!okLib&&!det){m.textContent='Pembaca QR gagal dimuatkan. Semak sambungan internet, kemudian cuba lagi.';return;}
+    m.textContent='Halakan kamera ke sticker QR atau barcode. Pegang stabil dan dekatkan sedikit.';
+    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    (async function loop(){
+      if(stopped)return;
+      if(v.readyState>=2&&v.videoWidth){
+        cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);
+        var code='';
+        try{if(det){var f=await det.detect(cv);if(f.length)code=f[0].rawValue;}}catch(e){}
+        if(!code&&window.jsQR){var d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)code=q.data;}
+        if(code){stop();onCode(code);return;}
+      }
+      setTimeout(loop,160);
+    })();
+  }
+  $('alscan').onclick=function(){
+    startScan(function(code){
+      $('alkod').value=code;
+      var kc=catFromCode(code);
+      if(kc){fillFromCat(kc);say('alqmsg','✅ Alat dikenal pasti: '+kc.nama+'.');}
+      else if(alFillFromCode(code)){say('alqmsg','✅ Kod dibaca dan maklumat barang diisi daripada rekod terdahulu.');}
+      else say('alqmsg','✅ Kod dibaca: '+code+'. Alat ini belum didaftarkan dalam Senarai Alat PBS.');
+    });
+  };
+  $('acscan').onclick=function(){
+    startScan(function(code){
+      var kc=catFromCode(code);
+      if(kc){
+        $('acdet').open=true;$('acq').value=kc.kod;renderCat();
+        say('acpmsg','✅ '+kc.nama+' ('+kc.kod+')'+(kc.lokasi?' · '+kc.lokasi:''));
+        if(kc.thumb)zoom(kc.thumb);
+      }else say('acpmsg','Kod dibaca ('+code+') tetapi tiada alat sepadan dalam senarai ini.',true);
+    });
+  };
 })();
 </script>
 </body>
