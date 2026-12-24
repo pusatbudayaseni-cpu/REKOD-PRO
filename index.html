@@ -9,7 +9,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#111a14;--card:#1a251d;--ink:#e8f1ea;--mute:#9bb0a1;--line:#2b3a2f;--brand:#4cbf70;--brand-ink:#0c1a11;--bad:#ffb27a;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-main{max-width:600px;margin:0 auto;padding:20px 16px 40px}
+main{max-width:1600px;margin:0 auto;padding:0 16px 40px}
+#loginView{max-width:440px;margin:24px auto 0}
 h1{font-size:1.5rem;margin:4px 0 2px}
 h2{font-size:1.05rem;margin:0 0 10px}
 .sub,.mute{color:var(--mute)}.sub{margin:0 0 16px}
@@ -96,6 +97,37 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
 .eye{position:absolute;right:4px;top:8px;border:0;background:none;font-size:1.2rem;cursor:pointer;padding:6px 10px}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;padding:0}
 .bar{display:flex;justify-content:space-between;align-items:center}
+
+/* ---- hamburger + susun atur penuh ---- */
+#topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;margin:0 -16px 10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+.burger{width:46px;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1.5rem;cursor:pointer;line-height:1;flex:0 0 auto}
+#topbar .ttl{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+#topbar .ttl b{font-size:1.1rem}
+#topbar .ttl span{color:var(--mute);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(310px,86vw);background:var(--card);border-right:1px solid var(--line);z-index:50;transform:translateX(-104%);transition:transform .22s ease;display:flex;flex-direction:column;padding:14px;padding-top:calc(14px + env(safe-area-inset-top,0px));overflow-y:auto;visibility:hidden}
+body.dopen .scrim{opacity:1;pointer-events:auto}
+body.dopen .drawer{transform:none;visibility:visible}
+body.dopen{overflow:hidden}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:1.15rem}
+.drawer .dh button{border:0;background:none;color:var(--ink);font-size:1.3rem;cursor:pointer;padding:6px 10px}
+.drawer .tabs{flex-direction:column;gap:6px;margin:0}
+.drawer .tab{flex:none;text-align:left;padding:14px;font-size:1rem;border-radius:12px}
+.drawer .df{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.drawer .df .link{font-size:1rem}
+.cols{display:block}
+.col-b{min-width:0}
+.col-a>:first-child,.col-b>.top:first-child{margin-top:0}
+@media(min-width:980px){
+  .cols{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);gap:22px;align-items:start}
+  .col-b>.top{margin-top:14px}
+  .col-b>.top:first-child{margin-top:0}
+}
+@media(min-width:1500px){.cols{grid-template-columns:minmax(420px,4fr) minmax(0,8fr)}}
+@media(min-width:1200px){
+  #list,#clist,#klist,#allist,#aclist,#pmlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 12px;align-items:start}
+  #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -128,10 +160,19 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
 
 <!-- APP -->
 <section id="appView" class="hidden">
-  <div class="bar"><h1>📋 RekodPro</h1><button class="link" id="logout" type="button">Log keluar</button></div>
-  <div class="tabs"><button class="tab on" id="tabA" type="button">🗑️ Lupus</button><button class="tab" id="tabB" type="button">🕒 In/Out</button><button class="tab" id="tabC" type="button">🔑 Kunci</button><button class="tab" id="tabE" type="button">🎛️ Alat</button><button class="tab" id="tabD" type="button">📥 Borang</button></div>
+  <header id="topbar">
+    <button id="burger" class="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer">☰</button>
+    <div class="ttl"><b>📋 RekodPro</b><span id="curSec">🗑️ Barang Lupus</span></div>
+  </header>
+  <div id="scrim" class="scrim"></div>
+  <nav id="drawer" class="drawer" aria-label="Menu utama">
+    <div class="dh"><b>📋 RekodPro</b><button id="dclose" type="button" aria-label="Tutup menu">✕</button></div>
+    <div class="tabs"><button class="tab on" id="tabA" type="button">🗑️ Barang Lupus</button><button class="tab" id="tabB" type="button">🕒 Check In / Out</button><button class="tab" id="tabC" type="button">🔑 Pinjaman Kunci</button><button class="tab" id="tabE" type="button">🎛️ Pinjaman Alat</button><button class="tab" id="tabD" type="button">📥 Permohonan Kunci</button></div>
+    <div class="df"><button class="link" id="logout" type="button">Log keluar</button></div>
+  </nav>
   <div id="paneA">
   <p class="sub">Upload gambar barang, isi butiran, simpan. Rekod dikongsi di semua peranti.</p>
+    <div class="cols"><div class="col-a">
 
   <div class="card">
     <h2>Tambah rekod baru</h2>
@@ -175,17 +216,20 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <div class="msg" id="msg"></div>
   </div>
 
-  <div class="top">
+  </div><div class="col-b">
+    <div class="top">
     <h2>Senarai rekod (<span id="cnt">0</span>)</h2>
     <input class="search" id="q" type="text" placeholder="Cari…" aria-label="Cari rekod">
   </div>
   <button class="go" id="xls" type="button" style="margin-top:10px">📥 Susun &amp; Muat Turun Excel</button>
   <div class="msg" id="xmsg"></div>
   <div id="list"></div>
+  </div></div>
   </div>
 
   <div id="paneB" class="hidden">
     <p class="sub">Tekan Check In bila mula dan Check Out bila tamat. Rekod dikongsi di semua peranti.</p>
+    <div class="cols"><div class="col-a">
     <div class="card" style="text-align:center">
       <div class="mute">Masa sekarang</div>
       <div id="clock" style="font-size:2.3rem;font-weight:700;letter-spacing:1px">--:--:--</div>
@@ -200,6 +244,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       </div>
       <div class="msg" id="cmsg"></div>
     </div>
+    </div><div class="col-b">
     <div class="top">
       <h2>Rekod (<span id="ccnt">0</span>)</h2>
       <input type="month" id="mon" class="search" aria-label="Pilih bulan">
@@ -208,9 +253,11 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <button class="go" id="cxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Check In/Out)</button>
     <div class="msg" id="cxmsg"></div>
     <div id="clist"></div>
+  </div></div>
   </div>
   <div id="paneC" class="hidden">
     <p class="sub">Tanda kunci yang mahu dipinjam. Kunci yang sedang dipinjam bertukar kelabu dan tak boleh ditanda sehingga dipulangkan.</p>
+    <div class="cols"><div class="col-a">
     <div class="card">
       <h2>🗝️ Senarai Kunci (<span id="kcnt2">0</span>)</h2>
       <div class="mute" style="font-size:.85rem">Tekan kad untuk tanda. Kelabu = sedang dipinjam.</div>
@@ -285,13 +332,16 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <button class="go" id="rxls" type="button">📥 Ringkasan Bulanan (Excel)</button>
       <div class="msg" id="rxm"></div>
     </details>
+    </div><div class="col-b">
     <div class="top"><h2>Pinjaman saya (<span id="kcnt">0</span>)</h2></div>
     <button class="go" id="kxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Kunci)</button>
     <div class="msg" id="kxm"></div>
     <div id="klist"></div>
+  </div></div>
   </div>
   <div id="paneD" class="hidden">
     <p class="sub">Orang boleh imbas QR, isi borang permohonan pinjaman kunci, dan permohonan mereka muncul di sini.</p>
+    <div class="cols"><div class="col-a">
     <div class="card" style="text-align:center">
       <h2 style="text-align:left">📱 QR Borang Permohonan</h2>
       <div id="qrbox" style="display:inline-block;background:#fff;padding:12px;border-radius:12px;margin-top:6px;min-width:100px;min-height:100px"></div>
@@ -306,11 +356,14 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       </div>
       <div class="msg" id="bfmsg"></div>
     </div>
+    </div><div class="col-b">
     <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
     <div id="pmlist"></div>
+  </div></div>
   </div>
   <div id="paneE" class="hidden">
     <p class="sub">Rekod pinjaman barangan teknikal (kamera, mikrofon, kabel, speaker dan lain-lain). Tarikh pulang dikosongkan sehingga barang dipulangkan.</p>
+    <div class="cols"><div class="col-a">
     <div class="card">
       <h2 id="alTitle">Tambah pinjaman alat</h2>
       <label class="f">Gambar barang</label>
@@ -407,6 +460,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
       <div class="msg" id="acpmsg"></div>
       <div id="aclist"></div>
     </details>
+    </div><div class="col-b">
     <div class="top">
       <h2>Pinjaman alat saya (<span id="alcnt">0</span>)</h2>
       <input class="search" id="alq" type="text" placeholder="Cari…" aria-label="Cari pinjaman alat">
@@ -414,8 +468,9 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:1.02rem}
     <button class="go" id="alxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Alat)</button>
     <div class="msg" id="alxm"></div>
     <div id="allist"></div>
+  </div></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 33 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 34 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -800,6 +855,7 @@ var firebaseConfig = {
 
   function tab(w){
     $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneD').classList.toggle('hidden',w!=='D');$('paneE').classList.toggle('hidden',w!=='E');
+    var curEl=$('tab'+w);if(curEl)$('curSec').textContent=curEl.textContent;window.scrollTo(0,0);
     $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabD').classList.toggle('on',w==='D');$('tabE').classList.toggle('on',w==='E');
     if(w==='D')drawQr();
     if(w==='E')drawQr2();
@@ -1308,7 +1364,7 @@ var firebaseConfig = {
   function renderPm(){
     var box=$('pmlist'),baru=pms.filter(function(r){return r.status!=='selesai';}).length;
     $('pmc').textContent=pms.length;
-    $('tabD').textContent='📥 Borang'+(baru?' ('+baru+')':'');
+    $('tabD').textContent='📥 Permohonan Kunci'+(baru?' ('+baru+')':'');if(!$('paneD').classList.contains('hidden'))$('curSec').textContent=$('tabD').textContent;
     if(!pms.length){box.innerHTML='<div class="empty">Belum ada permohonan.</div>';return;}
     box.innerHTML='';
     pms.forEach(function(r){
@@ -1911,6 +1967,15 @@ var firebaseConfig = {
       }else say('acpmsg','Kod dibaca ('+code+') tetapi tiada alat sepadan dalam senarai ini.',true);
     });
   };
+
+  /* ---------- menu hamburger ---------- */
+  function openDrawer(o){document.body.classList.toggle('dopen',!!o);$('burger').setAttribute('aria-expanded',o?'true':'false');}
+  $('burger').onclick=function(){openDrawer(!document.body.classList.contains('dopen'));};
+  $('scrim').onclick=function(){openDrawer(false);};
+  $('dclose').onclick=function(){openDrawer(false);};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')openDrawer(false);});
+  ['tabA','tabB','tabC','tabD','tabE'].forEach(function(id){$(id).addEventListener('click',function(){openDrawer(false);});});
+  $('logout').addEventListener('click',function(){openDrawer(false);});
 })();
 </script>
 </body>
