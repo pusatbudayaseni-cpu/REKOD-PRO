@@ -116,14 +116,13 @@ body.dopen{overflow:hidden}
 .drawer .df{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .drawer .df .link{font-size:1rem}
 .cols{display:block}
-.col-b{min-width:0}
-.col-a>:first-child,.col-b>.top:first-child{margin-top:0}
-@media(min-width:980px){
-  .cols{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);gap:22px;align-items:start}
-  .col-b>.top{margin-top:14px}
-  .col-b>.top:first-child{margin-top:0}
-}
-@media(min-width:1500px){.cols{grid-template-columns:minmax(420px,4fr) minmax(0,8fr)}}
+.cols::before{content:"✍️  BORANG & TINDAKAN";display:block;font-size:.78rem;letter-spacing:2px;font-weight:700;color:var(--mute);margin:4px 0 10px}
+.col-a{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+.col-a>.card,.col-a>details.card{margin-top:0}
+.col-a>.card:only-child,.col-a>details.card:only-child{max-width:780px}
+.col-b{min-width:0;margin-top:34px;padding-top:12px;border-top:2px solid var(--line)}
+.col-b::before{content:"📋  DATA";display:block;font-size:.78rem;letter-spacing:2px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.col-b>.top:first-child{margin-top:0}
 @media(min-width:1200px){
   #list,#clist,#klist,#allist,#aclist,#pmlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 12px;align-items:start}
   #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
@@ -162,15 +161,15 @@ body.dopen{overflow:hidden}
 <section id="appView" class="hidden">
   <header id="topbar">
     <button id="burger" class="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer">☰</button>
-    <div class="ttl"><b>📋 RekodPro</b><span id="curSec">🗑️ Barang Lupus</span></div>
+    <div class="ttl"><b>📋 RekodPro</b><span id="curSec">🔑 Pinjaman Kunci</span></div>
   </header>
   <div id="scrim" class="scrim"></div>
   <nav id="drawer" class="drawer" aria-label="Menu utama">
     <div class="dh"><b>📋 RekodPro</b><button id="dclose" type="button" aria-label="Tutup menu">✕</button></div>
-    <div class="tabs"><button class="tab on" id="tabA" type="button">🗑️ Barang Lupus</button><button class="tab" id="tabB" type="button">🕒 Check In / Out</button><button class="tab" id="tabC" type="button">🔑 Pinjaman Kunci</button><button class="tab" id="tabE" type="button">🎛️ Pinjaman Alat</button><button class="tab" id="tabD" type="button">📥 Permohonan Kunci</button></div>
+    <div class="tabs"><button class="tab on" id="tabC" type="button">🔑 Pinjaman Kunci</button><button class="tab" id="tabB" type="button">🕒 Check In / Out</button><button class="tab" id="tabE" type="button">🎛️ Pinjaman Alat</button><button class="tab" id="tabA" type="button">🗑️ Barang Lupus</button></div>
     <div class="df"><button class="link" id="logout" type="button">Log keluar</button></div>
   </nav>
-  <div id="paneA">
+  <div id="paneA" class="hidden">
   <p class="sub">Upload gambar barang, isi butiran, simpan. Rekod dikongsi di semua peranti.</p>
     <div class="cols"><div class="col-a">
 
@@ -255,7 +254,7 @@ body.dopen{overflow:hidden}
     <div id="clist"></div>
   </div></div>
   </div>
-  <div id="paneC" class="hidden">
+  <div id="paneC">
     <p class="sub">Tanda kunci yang mahu dipinjam. Kunci yang sedang dipinjam bertukar kelabu dan tak boleh ditanda sehingga dipulangkan.</p>
     <div class="cols"><div class="col-a">
     <div class="card">
@@ -291,6 +290,25 @@ body.dopen{overflow:hidden}
       <button class="go" id="ksave" type="button" disabled>🔑 Pinjam Kunci yang Ditanda</button>
       <div class="msg" id="kmsg"></div>
     </div>
+    <details class="card" id="pdet">
+      <summary>📥 QR Permohonan Kunci &amp; permohonan masuk (<span id="pmc">0</span>)<span id="pmn" style="color:var(--bad);font-weight:700"></span></summary>
+      <div style="text-align:center">
+      <p class="mute" style="font-size:.88rem;margin:6px 0 0;text-align:left">Orang boleh imbas QR, isi borang permohonan pinjaman kunci, dan permohonan mereka muncul di sini.</p>
+      <div id="qrbox" style="display:inline-block;background:#fff;padding:12px;border-radius:12px;margin-top:6px;min-width:100px;min-height:100px"></div>
+      <input id="bfurl" type="text" readonly aria-label="Pautan borang" style="margin-top:10px">
+      <div class="two" style="margin-top:10px">
+        <button class="go" id="bfcopy" type="button" style="flex:1;margin:0">📋 Salin pautan</button>
+        <button class="go" id="bfopen" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">↗️ Buka borang</button>
+      </div>
+      <div class="two" style="margin-top:8px">
+        <button class="go" id="bfdl" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">⬇️ Muat turun QR</button>
+        <button class="go" id="bfprint" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">🖨️ Cetak</button>
+      </div>
+      <div class="msg" id="bfmsg"></div>
+    </div>
+      <h3 style="font-size:.98rem;margin:14px 0 0">Permohonan masuk</h3>
+      <div id="pmlist"></div>
+    </details>
     <details class="card" id="kdet">
       <summary>➕ Tambah / edit kunci</summary>
       <div class="pick" style="margin-top:10px">
@@ -337,28 +355,6 @@ body.dopen{overflow:hidden}
     <button class="go" id="kxls" type="button" style="margin-top:10px">📥 Muat Turun Excel (Kunci)</button>
     <div class="msg" id="kxm"></div>
     <div id="klist"></div>
-  </div></div>
-  </div>
-  <div id="paneD" class="hidden">
-    <p class="sub">Orang boleh imbas QR, isi borang permohonan pinjaman kunci, dan permohonan mereka muncul di sini.</p>
-    <div class="cols"><div class="col-a">
-    <div class="card" style="text-align:center">
-      <h2 style="text-align:left">📱 QR Borang Permohonan</h2>
-      <div id="qrbox" style="display:inline-block;background:#fff;padding:12px;border-radius:12px;margin-top:6px;min-width:100px;min-height:100px"></div>
-      <input id="bfurl" type="text" readonly aria-label="Pautan borang" style="margin-top:10px">
-      <div class="two" style="margin-top:10px">
-        <button class="go" id="bfcopy" type="button" style="flex:1;margin:0">📋 Salin pautan</button>
-        <button class="go" id="bfopen" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">↗️ Buka borang</button>
-      </div>
-      <div class="two" style="margin-top:8px">
-        <button class="go" id="bfdl" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">⬇️ Muat turun QR</button>
-        <button class="go" id="bfprint" type="button" style="flex:1;margin:0;background:none;color:var(--brand);border:1px solid var(--brand)">🖨️ Cetak</button>
-      </div>
-      <div class="msg" id="bfmsg"></div>
-    </div>
-    </div><div class="col-b">
-    <div class="top"><h2>Permohonan masuk (<span id="pmc">0</span>)</h2></div>
-    <div id="pmlist"></div>
   </div></div>
   </div>
   <div id="paneE" class="hidden">
@@ -470,7 +466,7 @@ body.dopen{overflow:hidden}
     <div id="allist"></div>
   </div></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 34 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 35 · data peribadi setiap akaun</p>
 </section>
 
 </main>
@@ -854,16 +850,15 @@ var firebaseConfig = {
   function dtl(ts){var d=new Date(ts);return ymd(ts)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());}
 
   function tab(w){
-    $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneD').classList.toggle('hidden',w!=='D');$('paneE').classList.toggle('hidden',w!=='E');
+    $('paneA').classList.toggle('hidden',w!=='A');$('paneB').classList.toggle('hidden',w!=='B');$('paneC').classList.toggle('hidden',w!=='C');$('paneE').classList.toggle('hidden',w!=='E');
     var curEl=$('tab'+w);if(curEl)$('curSec').textContent=curEl.textContent;window.scrollTo(0,0);
-    $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabD').classList.toggle('on',w==='D');$('tabE').classList.toggle('on',w==='E');
-    if(w==='D')drawQr();
+    $('tabA').classList.toggle('on',w==='A');$('tabB').classList.toggle('on',w==='B');$('tabC').classList.toggle('on',w==='C');$('tabE').classList.toggle('on',w==='E');
+    if(w==='C')drawQr();
     if(w==='E')drawQr2();
   }
   $('tabA').onclick=function(){tab('A');};
   $('tabB').onclick=function(){tab('B');};
   $('tabC').onclick=function(){tab('C');};
-  $('tabD').onclick=function(){tab('D');};
   $('tabE').onclick=function(){tab('E');};
 
   var DAYS=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
@@ -1364,7 +1359,7 @@ var firebaseConfig = {
   function renderPm(){
     var box=$('pmlist'),baru=pms.filter(function(r){return r.status!=='selesai';}).length;
     $('pmc').textContent=pms.length;
-    $('tabD').textContent='📥 Permohonan Kunci'+(baru?' ('+baru+')':'');if(!$('paneD').classList.contains('hidden'))$('curSec').textContent=$('tabD').textContent;
+    $('pmn').textContent=baru?' · '+baru+' baharu':'';$('tabC').textContent='🔑 Pinjaman Kunci'+(baru?' ('+baru+')':'');if(!$('paneC').classList.contains('hidden'))$('curSec').textContent=$('tabC').textContent;
     if(!pms.length){box.innerHTML='<div class="empty">Belum ada permohonan.</div>';return;}
     box.innerHTML='';
     pms.forEach(function(r){
@@ -1974,7 +1969,7 @@ var firebaseConfig = {
   $('scrim').onclick=function(){openDrawer(false);};
   $('dclose').onclick=function(){openDrawer(false);};
   document.addEventListener('keydown',function(e){if(e.key==='Escape')openDrawer(false);});
-  ['tabA','tabB','tabC','tabD','tabE'].forEach(function(id){$(id).addEventListener('click',function(){openDrawer(false);});});
+  ['tabA','tabB','tabC','tabE'].forEach(function(id){$(id).addEventListener('click',function(){openDrawer(false);});});
   $('logout').addEventListener('click',function(){openDrawer(false);});
 })();
 </script>
