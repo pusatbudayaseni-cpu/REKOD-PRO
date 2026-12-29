@@ -117,15 +117,17 @@ body.dopen{overflow:hidden}
 .drawer .df .link{font-size:1rem}
 .cols{display:block}
 .cols::before{content:"✍️  BORANG & TINDAKAN";display:block;font-size:.78rem;letter-spacing:2px;font-weight:700;color:var(--mute);margin:4px 0 10px}
-.col-a{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
-.col-a>.card,.col-a>details.card{margin-top:0}
-.col-a>.card:only-child,.col-a>details.card:only-child{max-width:780px}
+.col-a{display:block}
+.col-a>.card,.col-a>details.card{margin-top:16px}
+.col-a>:first-child{margin-top:0}
+.card.form{max-width:980px}
+.kgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .col-b{min-width:0;margin-top:34px;padding-top:12px;border-top:2px solid var(--line)}
 .col-b::before{content:"📋  DATA";display:block;font-size:.78rem;letter-spacing:2px;font-weight:700;color:var(--mute);margin-bottom:6px}
 .col-b>.top:first-child{margin-top:0}
 @media(min-width:1200px){
-  #list,#clist,#klist,#allist,#aclist,#pmlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 12px;align-items:start}
-  #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
+  #list,#clist,#klist,#allist,#aclist,#pmlist,#kpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 12px;align-items:start}
+  #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#kpl>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
 }
 </style>
 </head>
@@ -173,7 +175,7 @@ body.dopen{overflow:hidden}
   <p class="sub">Upload gambar barang, isi butiran, simpan. Rekod dikongsi di semua peranti.</p>
     <div class="cols"><div class="col-a">
 
-  <div class="card">
+  <div class="card form">
     <h2>Tambah rekod baru</h2>
     <div class="pick" id="pick">
       <label for="cam"><span>📷</span>Snap Barang</label>
@@ -229,7 +231,7 @@ body.dopen{overflow:hidden}
   <div id="paneB" class="hidden">
     <p class="sub">Tekan Check In bila mula dan Check Out bila tamat. Rekod dikongsi di semua peranti.</p>
     <div class="cols"><div class="col-a">
-    <div class="card" style="text-align:center">
+    <div class="card form" style="text-align:center">
       <div class="mute">Masa sekarang</div>
       <div id="clock" style="font-size:2.3rem;font-weight:700;letter-spacing:1px">--:--:--</div>
       <div id="cdate" class="mute"></div>
@@ -267,7 +269,7 @@ body.dopen{overflow:hidden}
       <div class="mute" style="font-size:.85rem">Kunci yang sedang dipinjam sekarang (kelabu).</div>
       <div id="kpl"></div>
     </div>
-    <div class="card">
+    <div class="card form">
       <h2>Maklumat peminjam</h2>
       <div id="ksel" class="mute" style="font-size:.92rem;margin-bottom:4px"></div>
       <label class="f" for="kp">Nama peminjam</label>
@@ -290,7 +292,7 @@ body.dopen{overflow:hidden}
       <button class="go" id="ksave" type="button" disabled>🔑 Pinjam Kunci yang Ditanda</button>
       <div class="msg" id="kmsg"></div>
     </div>
-    <details class="card" id="pdet">
+    <details class="card" id="pdet" open>
       <summary>📥 QR Permohonan Kunci &amp; permohonan masuk (<span id="pmc">0</span>)<span id="pmn" style="color:var(--bad);font-weight:700"></span></summary>
       <div style="text-align:center">
       <p class="mute" style="font-size:.88rem;margin:6px 0 0;text-align:left">Orang boleh imbas QR, isi borang permohonan pinjaman kunci, dan permohonan mereka muncul di sini.</p>
@@ -360,7 +362,7 @@ body.dopen{overflow:hidden}
   <div id="paneE" class="hidden">
     <p class="sub">Rekod pinjaman barangan teknikal (kamera, mikrofon, kabel, speaker dan lain-lain). Tarikh pulang dikosongkan sehingga barang dipulangkan.</p>
     <div class="cols"><div class="col-a">
-    <div class="card">
+    <div class="card form">
       <h2 id="alTitle">Tambah pinjaman alat</h2>
       <label class="f">Gambar barang</label>
       <div class="pick" style="margin-top:6px">
@@ -404,7 +406,7 @@ body.dopen{overflow:hidden}
       <button class="go hidden" id="alcancel" type="button" style="background:none;color:var(--mute);border:1px solid var(--line);margin-top:8px">Batal edit</button>
       <div class="msg" id="almsg"></div>
     </div>
-    <details class="card" id="abdet">
+    <details class="card" id="abdet" open>
       <summary>📱 Borang QR &amp; permohonan masuk (<span id="abn">0</span>)</summary>
       <p class="mute" style="font-size:.88rem;margin:6px 0 0">Orang boleh imbas QR, isi borang permohonan pinjaman barangan teknikal, dan permohonan mereka muncul di sini.</p>
       <div style="text-align:center">
@@ -466,7 +468,7 @@ body.dopen{overflow:hidden}
     <div id="allist"></div>
   </div></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 35 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 36 · data peribadi setiap akaun</p>
 </section>
 
 </main>
