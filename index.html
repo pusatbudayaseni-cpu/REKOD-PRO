@@ -423,6 +423,130 @@ main{
   }
 }
 
+
+
+/* =========================================================
+   REKODPRO — PREMIUM FUTURISTIC CORPORATE THEME
+   Background navy + neon blue/purple, tanpa mengubah fungsi.
+   ========================================================= */
+:root{
+  color-scheme:dark;
+  --bg:#050d20;
+  --card:rgba(8,22,46,.90);
+  --ink:#edf5ff;
+  --mute:#9aacc8;
+  --line:rgba(69,143,235,.34);
+  --brand:#168cff;
+  --brand-ink:#fff;
+  --bad:#ff985f;
+}
+html{background:#050d20;min-height:100%;}
+body{
+  min-height:100vh;
+  color:var(--ink);
+  background:
+    radial-gradient(ellipse at 4% 36%,rgba(126,25,255,.22),transparent 27%),
+    radial-gradient(ellipse at 96% 58%,rgba(0,153,255,.22),transparent 28%),
+    radial-gradient(ellipse at 50% 0%,rgba(0,91,214,.18),transparent 38%),
+    linear-gradient(135deg,#030817 0%,#07152f 48%,#020a1b 100%);
+  background-attachment:fixed;
+  position:relative;
+  isolation:isolate;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(circle,rgba(0,153,255,.62) 1.4px,transparent 1.8px),
+    radial-gradient(circle,rgba(164,39,255,.58) 1.5px,transparent 2px);
+  background-size:22px 22px,25px 25px;
+  background-position:calc(100% - 26px) 62%,12px 190px;
+  background-repeat:repeat-y;
+  mask-image:linear-gradient(to right,black 0%,transparent 18%,transparent 82%,black 100%);
+  opacity:.55;
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(132deg,transparent 0 17%,rgba(30,101,255,.10) 17.1%,transparent 17.7% 82%,rgba(0,166,255,.12) 82.1%,transparent 82.8%),
+    linear-gradient(132deg,transparent 0 11%,rgba(154,39,255,.12) 11.1%,transparent 11.8% 89%,rgba(0,116,255,.10) 89.1%,transparent 89.8%);
+}
+main{position:relative;z-index:1;}
+#topbar{
+  background:linear-gradient(105deg,rgba(3,12,30,.96),rgba(5,25,57,.94) 58%,rgba(3,12,30,.96));
+  border-bottom:1px solid rgba(34,145,255,.58);
+  box-shadow:0 5px 24px rgba(0,0,0,.35),0 1px 16px rgba(0,119,255,.12);
+  backdrop-filter:blur(16px);
+}
+#topbar .ttl b{color:#f5f9ff;text-shadow:0 0 18px rgba(0,145,255,.3);}
+#topbar .ttl span{color:#b7c9e5;}
+.burger{
+  color:#eaf5ff;background:linear-gradient(145deg,rgba(17,42,78,.95),rgba(5,17,39,.95));
+  border-color:rgba(85,158,255,.48);box-shadow:inset 0 0 12px rgba(0,132,255,.10);
+}
+.card,details.card,.row,.tab,.drawer{
+  background:linear-gradient(145deg,rgba(10,27,55,.94),rgba(5,16,36,.94));
+  color:var(--ink);border-color:rgba(65,139,224,.35);
+}
+.card,details.card{
+  box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(143,195,255,.07);
+  backdrop-filter:blur(12px);
+}
+.card>h2,details.card>summary,.top h2{color:#f0f6ff;}
+.sub,.mute,.row .n,.kcard .kn small,.col-b::before,.cols::before{color:#9fb4d3;}
+.col-b{border-top-color:rgba(55,137,255,.45);}
+.col-b::before,.cols::before{color:#8bbcff;}
+input[type=text],input[type=tel],input[type=date],input[type=number],input[type=email],input[type=password],input[type=month],input[type=datetime-local],select,textarea{
+  background:rgba(3,13,31,.88);color:#f1f7ff;border:1px solid rgba(76,143,222,.42);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.20);
+}
+input::placeholder,textarea::placeholder{color:#7489a8;opacity:1;}
+input:focus,select:focus,textarea:focus{outline:2px solid #1594ff;outline-offset:1px;border-color:#1594ff;}
+.go{
+  color:#fff;background:linear-gradient(105deg,#0877e8,#0b9dff 55%,#1769e8);
+  border:1px solid rgba(118,194,255,.38);
+  box-shadow:0 5px 15px rgba(0,105,255,.22),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.go:hover{filter:brightness(1.12);box-shadow:0 7px 20px rgba(0,126,255,.30);}
+.chip{color:#a9d6ff;border-color:#248eea;background:rgba(0,99,190,.10);}
+.chip.on,.tab.on{background:linear-gradient(110deg,#0876df,#119bff);color:#fff;border-color:#36aaff;box-shadow:0 3px 14px rgba(0,128,255,.28);}
+.tab{color:#c1d1e9;border-color:rgba(65,139,224,.32);}
+.tab:not(.on):hover,.vt button:hover{border-color:#269aff;background:rgba(0,116,220,.13);}
+.kcard{
+  background:linear-gradient(155deg,rgba(11,31,61,.98),rgba(5,17,37,.98));
+  border-color:rgba(72,148,232,.48)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(174,212,255,.08)!important;
+}
+.kcard:not(.off):hover{border-color:#26a2ff!important;box-shadow:0 9px 22px rgba(0,110,255,.20)!important;}
+.kcard .kn b{color:#f0f6ff;}
+.kcard .kn small.ok{background:rgba(25,208,104,.18);color:#6cf0a0;border:1px solid rgba(54,223,125,.30);}
+.kcard.sel{border-color:#159dff!important;box-shadow:0 0 0 2px #159dff inset,0 0 18px rgba(0,145,255,.24)!important;}
+.kcard.off{background:#18263a;}
+.kcard .kret{background:linear-gradient(100deg,#08b95b,#21d878);color:#032313;box-shadow:0 3px 10px rgba(0,211,105,.16);}
+.row{box-shadow:0 3px 12px rgba(0,0,0,.20);}
+.row.grey{background:rgba(31,45,65,.88);}
+.rt{background:rgba(3,14,32,.82);border-color:rgba(65,139,224,.32);}
+.br .tr{background:rgba(77,112,157,.28);}
+.mc .mb{background:rgba(76,126,190,.34);}
+.mc .mb.sel,.br .fl{background:linear-gradient(180deg,#24aaff,#1268df);}
+.pick label{color:#7fc5ff;border-color:#168cff;background:rgba(0,105,210,.08);}
+.pick label.over{background:rgba(0,128,255,.18);}
+.qi img{border-color:rgba(85,155,230,.48);}
+.vwrap{border:1px solid rgba(62,146,241,.4);box-shadow:0 6px 20px rgba(0,0,0,.3);}
+.vt button{background:rgba(7,22,46,.92);color:#eaf4ff;border-color:rgba(65,139,224,.35);}
+.link{color:#9acbff;}
+.drawer{background:linear-gradient(160deg,#081a38,#040d20);box-shadow:10px 0 30px rgba(0,0,0,.38);}
+.drawer .dh button{color:#eaf4ff;}
+.drawer .df{border-top-color:rgba(65,139,224,.35);}
+#zoom{background:rgba(1,6,18,.94);}
+#loginView .card{border-color:rgba(52,144,255,.5);}
+#loginView h1{color:#f4f8ff;text-shadow:0 0 20px rgba(0,137,255,.30);}
+#loginView .sub{color:#a9bddb;}
+.scrim{background:rgba(0,5,16,.72);backdrop-filter:blur(3px);}
+@media(max-width:600px){
+  body::before{opacity:.30;background-size:26px 26px,28px 28px;}
+  .card,details.card{backdrop-filter:blur(8px);}
+}
+
 </style>
 </head>
 <body>
