@@ -300,6 +300,129 @@ label.f{margin-top:9px;font-size:.86rem}
   #kgrid.kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+
+
+/* =========================================================
+   REKODPRO — SUSUNAN KEMAS, SAIZ NORMAL & SEMUA CENTER
+   Override CSS sahaja; fungsi asal tidak diubah.
+   ========================================================= */
+main{
+  width:100%;
+  max-width:1180px;
+  margin-left:auto;
+  margin-right:auto;
+  padding-left:16px;
+  padding-right:16px;
+}
+
+/* Hadkan lebar bahagian utama supaya tidak terlalu melebar */
+.cols{
+  width:100%;
+  max-width:1080px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.col-a,.col-b{
+  width:100%;
+  min-width:0;
+}
+
+/* Kad borang dan panel lebih sederhana */
+.col-a>.card,
+.col-a>details.card,
+.col-b>.card,
+.col-b>details.card{
+  width:100%;
+  max-width:100%;
+  margin-left:auto;
+  margin-right:auto;
+}
+
+/* Semua senarai disusun di tengah dengan kad lebar normal */
+#list,#clist,#klist,#allist,#aclist,#pmlist,#kpl{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),280px));
+  justify-content:center;
+  align-items:start;
+  gap:12px;
+}
+#list>.empty,#clist>.empty,#klist>.empty,
+#allist>.empty,#aclist>.empty,#pmlist>.empty,
+#kpl>.empty,#klist>.mute,#allist>.mute{
+  grid-column:1/-1;
+  text-align:center;
+}
+
+/* Kad kunci: saiz normal, tidak terlalu besar */
+#kgrid.kgrid{
+  width:100%;
+  max-width:960px;
+  margin:12px auto 0;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,215px));
+  justify-content:center;
+  align-items:start;
+  gap:12px;
+}
+#kgrid .kcard{
+  width:100%;
+  max-width:215px;
+  margin:0 auto;
+  border-radius:12px;
+  box-shadow:0 1px 5px rgba(0,0,0,.10);
+}
+#kgrid .kcard img,
+#kgrid .kcard .noimg{
+  width:100%;
+  height:145px;
+  aspect-ratio:auto;
+  object-fit:cover;
+}
+#kgrid .kcard .kn{
+  min-height:0;
+  padding:8px 9px;
+}
+#kgrid .kcard .kn b{
+  font-size:.86rem;
+  line-height:1.3;
+}
+#kgrid .kcard .kn small{
+  font-size:.72rem;
+  margin-top:3px;
+}
+#kgrid .kcard .kret{
+  width:calc(100% - 16px);
+  margin:0 8px 8px;
+  padding:6px 8px;
+  font-size:.72rem;
+}
+
+/* Header dan tajuk kekal kemas */
+.top{
+  max-width:100%;
+  gap:10px;
+}
+.search{flex:0 1 180px}
+.empty{text-align:center}
+
+/* Telefon: dua kad sebaris, tidak terlalu kecil */
+@media(max-width:600px){
+  main{padding-left:10px;padding-right:10px}
+  .cols{max-width:100%}
+  #kgrid.kgrid{
+    max-width:460px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  #kgrid .kcard{max-width:100%}
+  #kgrid .kcard img,
+  #kgrid .kcard .noimg{height:120px}
+  #list,#clist,#klist,#allist,#aclist,#pmlist,#kpl{
+    grid-template-columns:minmax(0,280px);
+    justify-content:center;
+  }
+}
+
 </style>
 </head>
 <body>
