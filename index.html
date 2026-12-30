@@ -129,6 +129,35 @@ body.dopen{overflow:hidden}
   #list,#clist,#klist,#allist,#aclist,#pmlist,#kpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 12px;align-items:start}
   #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#kpl>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
 }
+
+/* ---- kemasan visual ---- */
+main{padding:0 20px 48px}
+#topbar{margin:0 -20px 14px;padding-left:20px;padding-right:20px}
+.card,details.card{border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.14);padding:18px 20px}
+.card>h2:first-child{font-size:1.12rem;margin:0 0 4px}
+details.card>summary{list-style:none;display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.08rem}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}
+details.card[open]>summary::after{transform:rotate(180deg)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+input[type=text],input[type=tel],input[type=date],input[type=number],input[type=email],input[type=password],input[type=month],select,textarea{border-radius:12px;padding:12px 14px}
+.go{border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.18);transition:filter .15s,transform .1s}
+.go:hover{filter:brightness(1.07)}
+.go:active{transform:translateY(1px)}
+.kgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:14px}
+.kcard{display:flex;flex-direction:column;border-radius:16px;box-shadow:0 3px 12px rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s}
+.kcard:not(.off):hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.kcard .kn{flex:1;padding:10px 12px 12px}
+.kcard .kn b{font-size:1rem;line-height:1.3}
+.kcard .kn small{margin-top:6px}
+.kcard .kn small.ok{display:inline-block;padding:3px 11px;border-radius:999px;background:rgba(76,191,112,.16);font-size:.78rem}
+.kcard .kret{position:static;display:block;width:calc(100% - 20px);margin:0 10px 10px;padding:9px;border-radius:10px}
+.row{border-radius:14px;padding:12px 14px;gap:14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.row img{width:84px;height:84px;border-radius:12px}
+@media(min-width:760px){
+  #list,#clist,#klist,#allist,#aclist,#pmlist,#kpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 14px;align-items:start}
+  #list>.empty,#clist>.empty,#klist>.empty,#allist>.empty,#aclist>.empty,#pmlist>.empty,#kpl>.empty,#klist>.mute,#allist>.mute{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -468,7 +497,7 @@ body.dopen{overflow:hidden}
     <div id="allist"></div>
   </div></div>
   </div>
-  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 36 · data peribadi setiap akaun</p>
+  <p class="mute" style="font-size:.75rem;text-align:center;margin-top:28px">Versi 37 · data peribadi setiap akaun</p>
 </section>
 
 </main>
