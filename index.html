@@ -547,6 +547,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #1594ff;outline-offset
   .card,details.card{backdrop-filter:blur(8px);}
 }
 
+/* ---- QR individu kunci ---- */
+.kqrtools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.kqrtools>*{flex:1 1 145px}
+.kqrtools .go{margin:0;width:auto;min-height:42px;text-align:center}
+.kqrtools .kqrsecondary,.kqrsecondary{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;border-radius:10px;padding:10px 12px;text-align:center}
+.kqrtools .kqrsecondary:hover,.kqrsecondary:hover{border-color:var(--brand)}
+.kqrtools label{display:flex;align-items:center;justify-content:center}
+.kqrmanual{display:flex;align-items:stretch;gap:8px;margin-top:8px}
+.kqrmanual input{flex:1;min-width:0;margin:0}
+.kqrmanual button{flex:0 0 auto}
+#kgrid .kqrbtn{display:block;width:calc(100% - 16px);margin:0 8px 8px;padding:7px 5px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:.76rem;font-weight:700;cursor:pointer}
+#kgrid .kqrbtn:hover{border-color:var(--brand)}
+#kqrDialog{max-width:min(420px,calc(100vw - 28px));width:100%;max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+#kqrDialog::backdrop{background:rgba(0,0,0,.72)}
+#kqrDialog h2{overflow-wrap:anywhere}
+#kqrImage{display:block;width:min(100%,280px);height:auto;margin:12px auto;background:#fff;border-radius:8px}
+#kqrImage.hidden{display:none}
+#kqrId{overflow-wrap:anywhere;text-align:center}
+#kqrDialog .go{width:auto;flex:1;margin:0}
+#kscanreturn{margin-top:8px;width:auto}
+#kscanmsg{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -679,7 +700,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid #1594ff;outline-offset
     <div class="cols"><div class="col-a">
     <div class="card">
       <h2>🗝️ Senarai Kunci (<span id="kcnt2">0</span>)</h2>
-      <div class="mute" style="font-size:.85rem">Tekan kad untuk tanda. Kelabu = sedang dipinjam.</div>
+      <div class="mute" style="font-size:.85rem">Tekan kad atau imbas QR untuk tanda. Kelabu = sedang dipinjam.</div>
+      <div class="kqrtools">
+        <button class="go" id="kscan" type="button">📷 Imbas QR Kunci</button>
+        <label class="kqrsecondary" for="kscanfile">🖼️ Imbas gambar QR</label>
+        <input id="kscanfile" type="file" accept="image/*" style="display:none">
+        <button class="kqrsecondary" id="kprintall" type="button" disabled>🖨️ Cetak semua QR</button>
+      </div>
+      <div class="kqrmanual">
+        <input id="kscantext" type="text" aria-label="Kod kunci" placeholder="Masukkan kod kunci (jika tiada kamera)" autocomplete="off" spellcheck="false">
+        <button class="kqrsecondary" id="kscanfind" type="button">Cari</button>
+      </div>
+      <div class="msg" id="kscanmsg" role="status" aria-live="polite"></div>
+      <button class="go hidden" id="kscanreturn" type="button">↩️ Sahkan pemulangan kunci</button>
+      <div class="msg" id="kprintmsg" role="status"></div>
       <div class="kgrid" id="kgrid"></div>
     </div>
     <div class="card">
@@ -891,6 +925,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid #1594ff;outline-offset
 
 </main>
 <div id="zoom"><img alt=""></div>
+<dialog id="kqrDialog" aria-labelledby="kqrTitle">
+  <div class="bar"><h2 id="kqrTitle">QR Kunci</h2><button class="x" id="kqrClose" type="button" aria-label="Tutup QR">✕</button></div>
+  <img id="kqrImage" class="hidden" alt="Kod QR kunci">
+  <div id="kqrId" class="mute"></div>
+  <p class="mute" style="font-size:.85rem;text-align:center">Lekatkan pada kunci dan baca menggunakan Imbas QR Kunci dalam RekodPro.</p>
+  <div class="two">
+    <button class="go" id="kqrDownload" type="button" disabled>⬇️ Muat turun PNG</button>
+    <button class="kqrsecondary" id="kqrPrint" type="button" disabled>🖨️ Cetak QR</button>
+  </div>
+  <div class="msg" id="kqrMsg" role="status"></div>
+</dialog>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1403,7 +1448,9 @@ var firebaseConfig = {
 
 
   /* ---------- PINJAMAN KUNCI ---------- */
-  var loans=[],aktif=[],keys=[],clubs=[],statEns={},selKeys={},lnUnsub=null,akUnsub=null,kyUnsub=null,PN='kunci:petugas',nkcur=null;
+  var loans=[],aktif=[],keys=[],clubs=[],statEns={},selKeys=Object.create(null),lnUnsub=null,akUnsub=null,kyUnsub=null,PN='kunci:petugas',nkcur=null;
+  var keyListReady=false,keyActiveReady=false,keyLoanReady=false;
+  var selectedKeyQr=null,keyQrUrl='',keyQrToken=0,scanLoan=null,keyImageToken=0,scanReturnBusy=false;
   function kid(n){return (n||'').toLowerCase().trim().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'').slice(0,40);}
   function actByKid(id){for(var i=0;i<aktif.length;i++){if(aktif[i].kid===id)return aktif[i];}return null;}
   function selList(){return keys.filter(function(k){return selKeys[k.kid];});}
@@ -1425,7 +1472,7 @@ var firebaseConfig = {
         if(sd.exists&&cu&&sd.data().uid===cu.uid){bt.delete(sref);delete statEns[r.kid];}
       }
       return bt.commit();
-    }).then(function(){say('kmsg','✅ Kunci "'+r.kunci+'" dipulangkan.');}).catch(function(e){if(btn)btn.disabled=false;say('kmsg','Gagal. '+why(e),true);});
+    }).then(function(){say('kmsg','✅ Kunci "'+r.kunci+'" dipulangkan.');return true;}).catch(function(e){if(btn)btn.disabled=false;say('kmsg','Gagal. '+why(e),true);return false;});
   }
 
   function renderKeys(){renderKeysCore();renderBorrowers();}
@@ -1450,6 +1497,7 @@ var firebaseConfig = {
     var g=$('kgrid'),u=auth.currentUser;
     Object.keys(selKeys).forEach(function(id){if(actByKid(id)||!keys.some(function(k){return k.kid===id;}))delete selKeys[id];});
     $('kcnt2').textContent=keys.length;
+    $('kprintall').disabled=!keys.length;
     if(!keys.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">Belum ada kunci dalam senarai. Tambah kunci di bahagian bawah.</div>';updSel();return;}
     g.innerHTML='';
     keys.slice().sort(function(a,b){return (a.nama||'').localeCompare(b.nama||'');}).forEach(function(k){
@@ -1475,6 +1523,9 @@ var firebaseConfig = {
         }
         d.appendChild(bx);
       }
+      var qb=document.createElement('button');qb.type='button';qb.className='kqrbtn';qb.textContent='🏷️ QR Kunci';qb.setAttribute('aria-label','Lihat QR '+k.nama);
+      qb.onclick=function(e){e.stopPropagation();openKeyQr(k);};
+      d.appendChild(qb);
       if(off&&mine){
         var loan=loans.filter(function(l){return l.id===a.loanId;})[0];
         if(loan){
@@ -1492,6 +1543,146 @@ var firebaseConfig = {
     });
     updSel();
   }
+
+  /* ---- QR unik untuk setiap kunci ----
+     Kod menggunakan kid asal (bukan nama paparan), tanpa ubah struktur Firestore. */
+  var KEY_QR_PREFIX='REKODPRO:KUNCI:';
+  function keyQrCode(k){return KEY_QR_PREFIX+k.kid;}
+  function keyFromQr(raw,manual){
+    var code=String(raw||'').trim(),id='';
+    if(code.indexOf(KEY_QR_PREFIX)===0)id=code.slice(KEY_QR_PREFIX.length);
+    else if(manual)id=code.toLowerCase();
+    if(!/^[a-z0-9-]{1,40}$/.test(id))return null;
+    return keys.find(function(k){return k.kid===id;})||null;
+  }
+  function resetKeyScan(){
+    scanLoan=null;$('kscanreturn').classList.add('hidden');$('kscanreturn').disabled=scanReturnBusy;
+  }
+  function readKeyQr(raw,manual){
+    if(!auth.currentUser)return;
+    resetKeyScan();
+    if(!keyListReady||!keyActiveReady){say('kscanmsg','Senarai atau status kunci belum dimuatkan. Cuba lagi selepas data tersedia.',true);return;}
+    var k=keyFromQr(raw,manual);
+    if(!k){say('kscanmsg','QR atau kod ini tidak sepadan dengan mana-mana kunci berdaftar.',true);return;}
+    var a=actByKid(k.kid);
+    if(a){
+      var u=auth.currentUser;
+      say('kscanmsg','🔑 '+k.nama+' sedang dipinjam oleh '+(a.peminjam||'peminjam')+'.');
+      if(u&&a.uid===u.uid){
+        var r=loans.find(function(l){return l.id===a.loanId&&!l.dipulang;});
+        if(keyLoanReady&&r){scanLoan=r;$('kscanreturn').classList.remove('hidden');}
+        else say('kscanmsg','Kunci sedang dipinjam. Rekod pinjaman belum tersedia; cuba imbas semula.');
+      }else say('kscanmsg','🔑 '+k.nama+' sedang dipinjam oleh '+(a.peminjam||'peminjam')+'. Hanya akaun yang merekodkan pinjaman boleh memulangkannya.');
+      return;
+    }
+    var wasSelected=!!selKeys[k.kid];
+    selKeys[k.kid]=true;renderKeys();
+    say('kscanmsg','✅ '+k.nama+(wasSelected?' sudah ditanda.':' ditanda untuk pinjaman.')+' ('+selList().length+' dipilih). Isi maklumat peminjam di bawah atau imbas kunci lain.');
+  }
+  $('kscanreturn').onclick=async function(){
+    var r=scanLoan,u=auth.currentUser,a=r&&actByKid(r.kid);
+    if(scanReturnBusy)return;
+    if(!r||!u||!a||a.uid!==u.uid||a.loanId!==r.id||!loans.some(function(l){return l.id===r.id&&!l.dipulang;})){
+      resetKeyScan();say('kscanmsg','Status pinjaman telah berubah. Sila imbas semula.',true);return;
+    }
+    if(!window.confirm('Sahkan kunci "'+r.kunci+'" telah dipulangkan?'))return;
+    scanReturnBusy=true;$('kscanreturn').disabled=true;
+    var ok=await doReturn(r,$('kscanreturn'));
+    scanReturnBusy=false;
+    if(!auth.currentUser||auth.currentUser.uid!==u.uid)return;
+    $('kscanreturn').disabled=false;
+    if(scanLoan===r){
+      if(ok){resetKeyScan();say('kscanmsg','✅ '+r.kunci+' berjaya dipulangkan.');}
+      else say('kscanmsg','Pemulangan gagal. Semak sambungan atau akses akaun dan cuba lagi.',true);
+    }
+  };
+  $('kscan').onclick=function(){
+    keyImageToken++;resetKeyScan();say('kscanmsg','');
+    startScan(function(code){readKeyQr(code,false);});
+  };
+  $('kscanfind').onclick=function(){
+    keyImageToken++;
+    var v=$('kscantext').value.trim();
+    if(!v){resetKeyScan();say('kscanmsg','Masukkan kod yang tertera pada sticker QR kunci.',true);return;}
+    readKeyQr(v,true);
+  };
+  $('kscantext').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('kscanfind').click();}});
+  $('kscanfile').addEventListener('change',async function(){
+    var f=this.files&&this.files[0];this.value='';
+    if(!f||!auth.currentUser)return;
+    var token=++keyImageToken,uid=auth.currentUser.uid;
+    resetKeyScan();say('kscanmsg','Membaca gambar QR…');
+    try{
+      var result=await qprep(f);
+      if(token!==keyImageToken||!auth.currentUser||auth.currentUser.uid!==uid)return;
+      if(!result.code){say('kscanmsg','QR tidak dapat dibaca. Cuba gambar yang lebih jelas atau masukkan kod secara manual.',true);return;}
+      readKeyQr(result.code,false);
+    }catch(e){if(token===keyImageToken)say('kscanmsg','Gambar QR tidak dapat dibaca. Cuba lagi.',true);}
+  });
+
+  /* Gunakan penjana QR sedia ada; tambah ruang putih di luar QR untuk cetakan. */
+  async function keyQrPng(k){
+    var url=await qrPng(keyQrCode(k),320);
+    if(!url)throw new Error('qr');
+    return new Promise(function(resolve,reject){
+      var im=new Image();
+      im.onload=function(){
+        try{
+          var c=document.createElement('canvas');c.width=c.height=416;
+          var cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,416,416);
+          cx.imageSmoothingEnabled=false;cx.drawImage(im,48,48,320,320);
+          resolve(c.toDataURL('image/png'));
+        }catch(e){reject(e);}
+      };
+      im.onerror=reject;im.src=url;
+    });
+  }
+  async function openKeyQr(k){
+    if(!auth.currentUser)return;
+    var token=++keyQrToken,dialog=$('kqrDialog'),im=$('kqrImage');
+    selectedKeyQr=k;keyQrUrl='';
+    $('kqrTitle').textContent='QR: '+k.nama;$('kqrId').textContent='Kod kunci: '+k.kid;
+    im.classList.add('hidden');im.removeAttribute('src');
+    $('kqrDownload').disabled=true;$('kqrPrint').disabled=true;
+    say('kqrMsg','Menjana QR…');
+    if(!dialog.open)dialog.showModal();
+    try{
+      var url=await keyQrPng(k);
+      if(token!==keyQrToken||!dialog.open)return;
+      keyQrUrl=url;im.src=url;im.classList.remove('hidden');
+      $('kqrDownload').disabled=false;$('kqrPrint').disabled=false;say('kqrMsg','');
+    }catch(e){if(token===keyQrToken)say('kqrMsg','QR gagal dijana. Semak sambungan internet dan buka semula QR.',true);}
+  }
+  $('kqrClose').onclick=function(){$('kqrDialog').close();};
+  $('kqrDialog').addEventListener('close',function(){keyQrToken++;selectedKeyQr=null;keyQrUrl='';});
+  $('kqrDownload').onclick=function(){
+    if(!selectedKeyQr||!keyQrUrl)return;
+    var a=document.createElement('a');a.href=keyQrUrl;a.download='qr-kunci-'+selectedKeyQr.kid+'.png';document.body.appendChild(a);a.click();a.remove();
+  };
+  async function printKeyStickers(list,msgId){
+    if(!auth.currentUser||!list.length)return;
+    var w=window.open('','_blank');
+    if(!w){say(msgId,'Pop-up disekat. Benarkan pop-up untuk mencetak QR.',true);return;}
+    w.document.write('<!DOCTYPE html><title>QR Kunci RekodPro</title><p>Menyediakan sticker QR…</p>');
+    w.document.close();say(msgId,'Menyediakan '+list.length+' sticker QR…');
+    try{
+      var cells='';
+      for(var i=0;i<list.length;i++){
+        var k=list[i],url=await keyQrPng(k);
+        if(w.closed)throw new Error('closed');
+        cells+='<div class="label"><img alt="QR kunci" src="'+url+'"><div><div class="brand">REKODPRO · KUNCI</div><div class="name">'+esc(k.nama)+'</div><div class="id">Kod: '+esc(k.kid)+'</div><div class="tip">Imbas dalam RekodPro</div></div></div>';
+      }
+      w.document.open();
+      w.document.write('<!DOCTYPE html><html lang="ms"><meta charset="utf-8"><title>Sticker QR Kunci</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111;background:white}.labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.label{display:flex;align-items:center;gap:2mm;border:1px dashed #888;border-radius:2mm;padding:2mm;min-height:36mm;break-inside:avoid;page-break-inside:avoid}.label img{width:32mm;height:32mm;flex-shrink:0}.label>div{min-width:0;overflow-wrap:anywhere}.brand,.tip{font-size:7pt;color:#555}.name{font:bold 11pt Arial;margin:1mm 0}.id{font-size:8pt;margin-bottom:1mm}</style><body><div class="labels">'+cells+'</div></body></html>');
+      w.document.close();
+      await Promise.all(Array.from(w.document.images).map(function(im){return im.decode?im.decode():Promise.resolve();}));
+      if(w.closed)throw new Error('closed');
+      say(msgId,'✅ '+list.length+' sticker QR sedia untuk dicetak.');
+      w.focus();w.print();
+    }catch(e){try{w.close();}catch(x){}say(msgId,'Gagal menyediakan sticker QR. Semak sambungan internet dan cuba semula.',true);}
+  }
+  $('kqrPrint').onclick=function(){if(selectedKeyQr)printKeyStickers([selectedKeyQr],'kqrMsg');};
+  $('kprintall').onclick=function(){printKeyStickers(keys.slice().sort(function(a,b){return (a.nama||'').localeCompare(b.nama||'');}),'kprintmsg');};
 
   $('kd1').value=ymd(Date.now());
 
@@ -1533,7 +1724,7 @@ var firebaseConfig = {
     if(keys.some(function(k){return k.kid===id||kid(k.nama)===id;})){say('nkmsg','Kunci dengan nama ini sudah ada dalam senarai.',true);return;}
     b.disabled=true;
     db.collection('kunci_senarai').doc('k_'+id).set({uid:u.uid,kid:id,nama:name,thumb:nkcur||'',ts:Date.now()})
-      .then(function(){nkReset();say('nkmsg','✅ "'+name+'" ditambah ke senarai.');})
+      .then(function(){nkReset();say('nkmsg','✅ "'+name+'" ditambah ke senarai. Tekan QR Kunci pada kad untuk mencetak pelekat.');})
       .catch(function(e){say('nkmsg',(e&&e.code==='permission-denied')?'Gagal. Nama ini mungkin sudah wujud, atau peraturan Firestore untuk "kunci_senarai" belum dikemas kini.':'Gagal simpan. '+why(e),true);})
       .then(function(){b.disabled=false;});
   };
@@ -1567,7 +1758,7 @@ var firebaseConfig = {
       if(cid&&!clubs.some(function(c){return c.kid===cid;}))bt.set(db.collection('kunci_senarai').doc('c_'+cid),{uid:u.uid,kid:cid,jenis:'kelab',nama:kl,ts:now});
     }
     bt.commit().then(function(){
-      var cnt=sel.length;$('kkl').value='';$('kkl2').value='';klToggle();selKeys={};$('ktel').value='';$('kt').value='';
+      var cnt=sel.length;$('kkl').value='';$('kkl2').value='';klToggle();selKeys=Object.create(null);$('ktel').value='';$('kt').value='';
       say('kmsg','✅ '+cnt+' kunci dipinjam oleh '+n+' ('+fmt(a)+'). Tarikh pulang akan diisi bila dipulangkan.');
       renderKeys();
     }).catch(function(e){
@@ -1669,29 +1860,35 @@ var firebaseConfig = {
     if(lnUnsub){lnUnsub();lnUnsub=null;}
     if(akUnsub){akUnsub();akUnsub=null;}
     if(kyUnsub){kyUnsub();kyUnsub=null;}
-    if(!u){loans=[];aktif=[];keys=[];selKeys={};renderLoans();renderKeys();return;}
+    keyListReady=keyActiveReady=keyLoanReady=false;
+    if(!u){
+      loans=[];aktif=[];keys=[];selKeys=Object.create(null);
+      keyImageToken++;resetKeyScan();say('kscanmsg','');say('kprintmsg','');$('kscantext').value='';
+      if($('kqrDialog').open)$('kqrDialog').close();
+      renderLoans();renderKeys();return;
+    }
     try{
       if(!$('kp').value)$('kp').value=localStorage.getItem(NK)||(u.email||'').split('@')[0];
       if(!$('kpt').value)$('kpt').value=localStorage.getItem(PN)||'';
     }catch(e){if(!$('kp').value)$('kp').value=(u.email||'').split('@')[0];}
     lnUnsub=db.collection('kunci').where('uid','==',u.uid).onSnapshot(function(sn){
       loans=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
-      renderLoans();renderKeys();
-    },function(){say('kmsg','Gagal memuatkan pinjaman. Semak peraturan Firestore untuk "kunci".',true);});
+      keyLoanReady=true;renderLoans();renderKeys();
+    },function(){keyLoanReady=false;say('kmsg','Gagal memuatkan pinjaman. Semak peraturan Firestore untuk "kunci".',true);});
     akUnsub=db.collection('kunci_aktif').onSnapshot(function(sn){
       aktif=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;}).filter(function(x){return x.aktif===true;});
       var cu=auth.currentUser;
       if(cu)aktif.forEach(function(a2){
         if(a2.uid===cu.uid&&!statEns[a2.kid]){statEns[a2.kid]=1;db.collection('kunci_status').doc('k_'+a2.kid).set({uid:cu.uid,kid:a2.kid,dipinjam:true}).catch(function(){delete statEns[a2.kid];});}
       });
-      renderKeys();
-    },function(){say('kmsg','Gagal menyemak ketersediaan. Semak peraturan Firestore untuk "kunci_aktif".',true);});
+      keyActiveReady=true;renderKeys();
+    },function(){keyActiveReady=false;say('kmsg','Gagal menyemak ketersediaan. Semak peraturan Firestore untuk "kunci_aktif".',true);});
     kyUnsub=db.collection('kunci_senarai').onSnapshot(function(sn){
       var all=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o;});
       keys=all.filter(function(x){return x.jenis!=='kelab';});
       clubs=all.filter(function(x){return x.jenis==='kelab';});
-      renderKeys();renderClubs();
-    },function(){say('kmsg','Gagal memuatkan senarai kunci. Semak peraturan Firestore untuk "kunci_senarai".',true);});
+      keyListReady=true;renderKeys();renderClubs();
+    },function(){keyListReady=false;say('kmsg','Gagal memuatkan senarai kunci. Semak peraturan Firestore untuk "kunci_senarai".',true);});
   });
   renderLoans();renderKeys();
 
@@ -1769,7 +1966,7 @@ var firebaseConfig = {
     klToggle();
     if(r.tarikh)$('kd1').value=r.tarikh;
     $('kt').value=((r.tujuan||'')+(r.kunci?(r.tujuan?' | ':'')+'Kunci dipohon: '+r.kunci:'')).slice(0,200);
-    selKeys={};
+    selKeys=Object.create(null);
     var ticked=0;(r.kids||[]).forEach(function(id){if(keys.some(function(k){return k.kid===id;})&&!actByKid(id)){selKeys[id]=true;ticked++;}});
     renderKeys();
     tab('C');
@@ -2334,20 +2531,31 @@ var firebaseConfig = {
   $('alnm').addEventListener('change',function(){var a=catByName($('alnm').value);if(a&&!alEdit)fillFromCat(a);});
 
   /* ---------- IMBAS DENGAN KAMERA (QR / barcode) ---------- */
+  var activeScanStop=null;
   async function startScan(onCode){
+    if(activeScanStop)activeScanStop();
     var ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';
     ov.innerHTML='<video playsinline muted style="width:100%;max-width:520px;max-height:68vh;border-radius:12px;background:#111;object-fit:cover"></video><div class="scm" style="color:#fff;margin:12px;text-align:center;max-width:520px">Membuka kamera…</div><button type="button" class="go" style="max-width:260px;margin:0;background:#fff;color:#000">✕ Tutup</button>';
     document.body.appendChild(ov);
     var v=ov.querySelector('video'),m=ov.querySelector('.scm'),stream=null,stopped=false;
-    function stop(){stopped=true;try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(e){}ov.remove();}
+    function stop(){
+      stopped=true;try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+      v.srcObject=null;ov.remove();if(activeScanStop===stop)activeScanStop=null;
+      document.removeEventListener('keydown',onEsc);window.removeEventListener('pagehide',stop);
+    }
+    function onEsc(e){if(e.key==='Escape')stop();}
+    activeScanStop=stop;document.addEventListener('keydown',onEsc);window.addEventListener('pagehide',stop);
     ov.querySelector('button').onclick=stop;
     try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});}
     catch(e){m.textContent='Kamera tak dapat dibuka. Benarkan akses kamera untuk laman ini dalam tetapan pelayar.';return;}
+    if(stopped){stream.getTracks().forEach(function(t){t.stop();});return;}
     v.srcObject=stream;
     try{await v.play();}catch(e){}
+    if(stopped)return;
     var det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector();}catch(e){}}
     var okLib=await ensureJsQR();
+    if(stopped)return;
     if(!okLib&&!det){m.textContent='Pembaca QR gagal dimuatkan. Semak sambungan internet, kemudian cuba lagi.';return;}
     m.textContent='Halakan kamera ke sticker QR atau barcode. Pegang stabil dan dekatkan sedikit.';
     var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -2358,6 +2566,7 @@ var firebaseConfig = {
         var code='';
         try{if(det){var f=await det.detect(cv);if(f.length)code=f[0].rawValue;}}catch(e){}
         if(!code&&window.jsQR){var d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)code=q.data;}
+        if(stopped)return;
         if(code){stop();onCode(code);return;}
       }
       setTimeout(loop,160);
@@ -2390,7 +2599,7 @@ var firebaseConfig = {
   $('dclose').onclick=function(){openDrawer(false);};
   document.addEventListener('keydown',function(e){if(e.key==='Escape')openDrawer(false);});
   ['tabA','tabB','tabC','tabE'].forEach(function(id){$(id).addEventListener('click',function(){openDrawer(false);});});
-  $('logout').addEventListener('click',function(){openDrawer(false);});
+  $('logout').addEventListener('click',function(){openDrawer(false);if(activeScanStop)activeScanStop();});
 })();
 </script>
 </body>
